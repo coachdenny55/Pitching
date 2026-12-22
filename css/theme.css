@@ -1,0 +1,15 @@
+/* The whole look lives here: colors, fonts and corner sizes. Both apps read it. Change this file to restyle them. */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../fonts/barlow-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1715);--ink:light-dark(#13201d,#ecf2ee);--mute:light-dark(#52625d,#a5b5af);--line:light-dark(#d5ddd9,#2c3b37);--soft:light-dark(#eef3f0,#172421);--wall:#123f35;--wall2:#0b2d26;--chalk:#f6f8f3;--go:light-dark(#0f5c4a,#7fd1b8);
+--act:light-dark(#b3261e,#ff8f84);--actb:light-dark(#fbdcd8,#4b1a16);--re:light-dark(#8a4b00,#ffc06b);--reb:light-dark(#ffe6bf,#43300f);--mk:light-dark(#1f4e8c,#a5c8ff);--mkb:light-dark(#dfeafb,#1a2c47)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--font:Barlow,system-ui,sans-serif;--head:"Barlow Condensed","Arial Narrow",sans-serif;--r:8px;--r-lg:12px;--focus:light-dark(#e0a100,#ffd257);--field:light-dark(#8b9a94,#5d706a);
+/* cells on the dark team board */
+--cell-none:#8fb0a4;--cell-ok:#1d5548;--cell-ok-t:#dff1ea;--cell-mark:#dfeafb;--cell-mark-t:#173d70;--cell-re:#ffd693;--cell-re-t:#4f2b00;--cell-act:#ffb3aa;--cell-act-t:#650e08;--cell-stop:#fff;--cell-stop-t:#a01008;--cell-stop-l:#ff8f84;--board-mute:#b9d0c7;
+/* throwing load: one hue, lightest to heaviest */
+--l1:light-dark(#a9d3c5,#2f5f52);--l2:light-dark(#62ac95,#4c9682);--l3:light-dark(#257a63,#82c9b3);--l4:light-dark(#0b3f32,#d3f2e7)}

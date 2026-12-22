@@ -1,0 +1,75 @@
+/* Shared by the trainer app and the player app: throwing loads, the arm check, file locking and team codes. */
+const LOADS=['No throwing','Light','Medium','High','Very high'];
+const LOADHOW=['No throwing today','Easy catch, well below full effort','Longer throwing or a short mound session, still below full effort','A full-effort bullpen, max-effort throwing, or up to about 30 pitches in a game or to hitters','More than about 30 pitches in a game or to hitters'];
+const KINDS={catch:['Catch or long toss','throws'],plyo:['Drills or plyo balls','throws'],pen:['Bullpen','pitches',1],live:['Live hitters','pitches',1],game:['Game','pitches',1],hot:['Warmed up, never got in','throws']};
+const EFF={1:'Easy',2:'Below full',3:'Full effort'};
+const isOuting=d=>(d.thr||[]).some(t=>t.k==='game'||t.k==='live');
+/* The load the entries point to. A day between two levels counts as the higher one. */
+function loadGuess(d){const T=d.thr||[];if(!T.length)return d.rest?0:null;const g=T.filter(t=>t.k==='game'||t.k==='live');
+ return Math.max(g.length?(g.reduce((a,t)=>a+(t.n||0),0)>30?4:3):0,...T.map(t=>t.k==='hot'?3:t.k==='pen'?(t.e===3?3:2):KINDS[t.k]?.[2]?0:t.e||1))}
+const loadOf=d=>typeof d.load==='number'?d.load:loadGuess(d);
+const sum=(d,f)=>(d.thr||[]).filter(f).reduce((a,t)=>a+(t.n||0),0);
+const throwsOf=d=>sum(d,()=>true),pitchesOf=d=>sum(d,t=>KINDS[t.k]?.[2]);
+/* Arm check: go, check, ease, stop, emer. null = not done. */
+function gradeOf(d){const c=d.chk;if(c?.emer)return'emer';if(d.hurt)return'stop';if(!c)return null;const s=Math.max(c.sh||0,c.el||0);if(s>=5||c.sharp||c.elb||c.numb)return'stop';
+ const n=(s>=3)+!!c.heavy+!!c.weak;return n>1?'ease':n?'check':'go'}
+const GRADE={go:['Go','ok'],check:['Check','retest'],ease:['Ease off','retest'],stop:['Stop','stop'],emer:['Emergency','stop']};
+const SIGNS={heavy:'Heavy or tight arm',weak:'Shoulder strength down 10% or more',sharp:'Sharp pain',elb:'Elbow pain',numb:'Numbness or tingling',emer:'Swollen, blue or blotchy arm, or short of breath'};
+const signs=d=>[...Object.keys(SIGNS).filter(k=>d.chk?.[k]).map(k=>SIGNS[k]),...(d.hurt?['Hurt while throwing']:[])];
+const addDays=(date,n)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* Totals over the n days that end on a date. */
+function totals(list,end,n){const from=addDays(end,1-n),o={throws:0,pitches:0,days:0,logged:0,hard:0};for(const d of list){if(d.del||d.date>end||n!==Infinity&&d.date<from)continue;const l=loadOf(d);if(l===null)continue;o.logged++;o.throws+=throwsOf(d);o.pitches+=pitchesOf(d);if(l>0)o.days++;if(l>=3)o.hard++}return o}
+/* Daily throws as bars. Darker bar = heavier load. */
+function loadChart(list,end,n=28,W=640){const by=Object.fromEntries(list.filter(d=>!d.del).map(d=>[d.date,d])),H=190,L=34,T=14,B=26,A=[];for(let i=n-1;i>=0;i--){const date=addDays(end,-i);A.push([date,by[date]])}
+ const top=Math.max(20,...A.map(([,d])=>d?throwsOf(d):0)),step=top>150?50:top>60?25:10,max=Math.ceil(top/step)*step,Y=v=>T+(1-v/max)*(H-T-B),w=(W-L)/n,f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});let h='';
+ for(let v=0;v<=max;v+=step*Math.max(1,Math.round(max/step/4)))h+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+ A.forEach(([date,d],i)=>{const l=d?loadOf(d):null,v=d?throwsOf(d):0,x=L+i*w,bw=Math.min(20,w-2),t=`${f(date)}: ${l===null?'nothing logged':LOADS[l]+(v?', '+v+' throws and pitches':'')}`,y=v?Math.min(Y(v),Y(0)-3):Y(0)-(l?6:0),r=Math.min(4,bw/2,Y(0)-y);
+  h+=`<g><title>${t}</title><rect x="${x}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent"/>${l?`<path d="M${x+(w-bw)/2} ${Y(0)}V${y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${Y(0)}z" fill="var(--l${l})"${v?'':' fill-opacity=".5"'}/>`:''}</g>`;
+  if(i===0||i===n-1||i===Math.floor(n/2))h+=`<text x="${x+w/2}" y="${H-7}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${f(date)}</text>`});
+ return`<svg class="loads" viewBox="0 0 ${W} ${H}" role="img" aria-label="Throws and pitches per day, last ${n} days">${h}</svg><p class="key">${[1,2,3,4].map(l=>`<span><i style="background:var(--l${l})"></i>${LOADS[l]}</span>`).join('')}</p>`}
+
+/* ---------- file checks ---------- */
+const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x),str=(x,n)=>typeof x==='string'?x.slice(0,n):'',day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),t=x=>num(x)&&x>0?Math.min(x,Date.now()):1,int=(x,m)=>num(x)&&x>=0&&x<=m?Math.round(x):null;
+ const DONE=['short','full','quick','light','circuit','noeq','medium','recovery','finish','strength'];
+ const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[]};if(d.del)return{...o,del:true};
+  for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})})}
+  if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;if(d.lite===true)return{...o,lite:true};
+  if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],10);if(n!==null)c[k]=n}for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
+  if(d.hurt===true)o.hurt=true;if([0,1,2,3,4].includes(d.plan))o.plan=d.plan;const f={};for(const k of DONE)if(d.done?.[k])f[k]=1;if(Object.keys(f).length)o.done=f;const n=str(d.note,1000);if(n)o.note=n;return o};
+ const oneMeas=m=>{if(!m||!id(m.id)||!day(m.date))return null;const v={};for(const k in m.v||{}){const[a,s]=k.split('_'),b=BY[a];if(b&&!b.calc&&!b.pf&&b.s.includes(s)&&num(m.v[k])&&m.v[k]>=0&&m.v[k]<=b.max)v[k]=m.v[k]}return{id:m.id,date:m.date,by:str(m.by,20),v,mod:t(m.mod),...(m.del?{del:true}:{})}};
+ const who=p=>p&&id(p.id)&&str(p.code,20).trim()?{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60).trim(),hand:p.hand==='L'?'L':'R',loose:p.loose===true}:null;
+ /* Newest edit wins. A throwing-only copy never wipes the arm checks a trainer already has. */
+ const merge=(a,b)=>{if(!a)return b;if(a.lite&&!b.lite)return b.mod>=a.mod?b:{...b,...a,lite:undefined};if(b.mod<=a.mod)return a;if(b.lite&&!a.lite){const{lite,...x}=b;for(const k of['chk','hurt','plan','done','note'])if(a[k]!==undefined)x[k]=a[k];return x}return b};
+ const file=f=>{const p=who(f?.player);if(!p)return null;return{at:t(f.at),scope:f.scope==='C'?'C':'T',player:p,days:(Array.isArray(f.days)?f.days:[]).map(oneDay).filter(Boolean),meas:(Array.isArray(f.meas)?f.meas:[]).map(oneMeas).filter(Boolean)}};
+ /* A row in the trainer's store: a day or a measurement that belongs to pitcher p. */
+ const row=r=>{if(!r||!id(r.p))return null;const x=r.kind==='day'?oneDay(r):r.kind==='meas'?oneMeas({...r,id:r.mid}):null;if(!x)return null;return r.kind==='day'?dayRow(r.p,x):measRow(r.p,x)};
+ const dayRow=(p,d)=>({...d,p,kind:'day',id:p+'_'+d.date}),measRow=(p,m)=>({...m,p,kind:'meas',mid:m.id,id:p+'_m_'+m.id});
+ return{oneDay,oneMeas,who,merge,file,row,dayRow,measRow}})();
+
+/* ---------- locking ---------- */
+/* With a passphrase: AES-256-GCM, key from PBKDF2. For backups. */
+const Lock=(()=>{const ITER=600000,b64=u=>{let s='';for(const b of new Uint8Array(u))s+=String.fromCharCode(b);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const key=async(p,salt,it)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:it},await crypto.subtle.importKey('raw',new TextEncoder().encode(p.normalize('NFKC')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ return{b64,un,async seal(obj,pass,app='pitcher-mobility-tracker'){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pass,salt,ITER),new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({app,locked:1,iter:ITER,salt:b64(salt),iv:b64(iv),data:b64(d)})},
+ async open(f,pass){if(!(f.iter>=1000&&f.iter<=5000000))throw Error('bad file');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(f.iv)},await key(pass,un(f.salt),f.iter),un(f.data))))}}})();
+/* With a team code: the code holds only a public key, so a player can lock a file but only the trainer's device can open it.
+   ECDH P-256 with a fresh key per file, HKDF-SHA256, AES-256-GCM. The code is plain hex so texting apps don't mangle it. */
+const Team=(()=>{const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join(''),un=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
+ const mark=async s=>hex(await crypto.subtle.digest('SHA-256',te.encode(s))).slice(0,8),kid=async pub=>(await mark('key:'+pub));
+ const aes=async(priv,pub,salt,use)=>{const bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256),k=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te.encode('pitcher-arm-care v1')},k,{name:'AES-GCM',length:256},false,[use])};
+ const pubKey=h=>crypto.subtle.importKey('raw',un('04'+h),C,false,[]);
+ return{
+ async make(){const k=await crypto.subtle.generateKey(C,true,['deriveBits']),pub=hex(await crypto.subtle.exportKey('raw',k.publicKey)).slice(2);return{id:await kid(pub),pub,priv:await crypto.subtle.exportKey('jwk',k.privateKey),made:Date.now()}},
+ async code(k,name,scope){const s=`ARM1:${scope==='C'?'C':'T'}:${hex(te.encode(name.slice(0,30)))}:${k.pub}`;return s+':'+await mark(s)},
+ /* Finds a code anywhere in pasted text. Returns null when there is none or a character is wrong. */
+ async read(text){const m=text.replace(/\s+/g,'').match(/ARM1:([TC]):([0-9a-f]*):([0-9a-f]{128}):([0-9a-f]{8})/i);if(!m)return null;const s=`ARM1:${m[1].toUpperCase()}:${m[2].toLowerCase()}:${m[3].toLowerCase()}`;if(await mark(s)!==m[4].toLowerCase())return null;const pub=m[3].toLowerCase();try{await pubKey(pub)}catch{return null}
+  return{id:await kid(pub),pub,scope:m[1].toUpperCase(),name:new TextDecoder().decode(un(m[2].toLowerCase())).slice(0,30)||'My team'}},
+ async seal(obj,team){const e=await crypto.subtle.generateKey(C,true,['deriveBits']),iv=crypto.getRandomValues(new Uint8Array(12)),epk=await crypto.subtle.exportKey('raw',e.publicKey);
+  const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(e.privateKey,await pubKey(team.pub),epk,'encrypt'),te.encode(JSON.stringify(obj)));return JSON.stringify({app:'pitcher-arm-care',v:1,to:team.id,epk:hex(epk),iv:Lock.b64(iv),data:Lock.b64(d)})},
+ async open(f,keys){const k=keys.find(k=>k.id===f.to);if(!k)throw Error('other key');const epk=un(f.epk),priv=await crypto.subtle.importKey('jwk',k.priv,C,false,['deriveBits']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:Lock.un(f.iv)},await aes(priv,await crypto.subtle.importKey('raw',epk,C,false,[]),epk,'decrypt'),Lock.un(f.data))))},
+ /* Keys from a backup. */
+ clean(a){return(Array.isArray(a)?a:[]).filter(k=>k&&/^[0-9a-f]{8}$/.test(k.id)&&/^[0-9a-f]{128}$/.test(k.pub)&&k.priv?.kty==='EC'&&k.priv.crv==='P-256'&&typeof k.priv.d==='string').map(k=>({id:k.id,pub:k.pub,priv:{kty:'EC',crv:'P-256',x:k.priv.x,y:k.priv.y,d:k.priv.d},made:num(k.made)?k.made:1}))}}})();
+/* Hands a file to the phone's share sheet, or downloads it. Resolves false if the person backed out. */
+async function giveFile(data,name,type){const f=new File([data],name,{type});
+ if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return'shared'}catch(e){if(e.name==='AbortError')return false}}
+ const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return'saved'}

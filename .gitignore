@@ -1,5 +1,8 @@
 node_modules/
 pitcher-mobility-backup-*.json
 pitcher-mobility-*.csv
+pitcher-workload-*.csv
+arm-care-*.txt
+arm-care-*.pdf
 *.png.tmp
 .DS_Store
