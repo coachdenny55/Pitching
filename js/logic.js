@@ -43,12 +43,13 @@ const M=[
 {k:'st',q:1,lo:1,a:'tspine',l:'Seated trunk turn',s:TN,sl:{t:'Toward throwing side',n:'Toward other side'},tiers:'wf',pf:1,how:'Sit with knees together and still, a bat across the shoulders, over an X taped on the floor. Turn as far as possible. Pass if the bat gets past the 45° line.'},
 {k:'tt',q:1,lo:1,a:'hips',l:'Toe-in turn',s:BF,tiers:'wf',pf:1,how:'Stand tall on the other leg. Heel down, turn the whole leg in without moving the pelvis. Pass if the foot turns in about 40°, a bit less than halfway to sideways.'}
 ];
-const KIT={1:['No tools','A wall, a tape measure and tape for the floor.','Pass or fail tests, knee to wall, balance and soreness. It takes a big change to turn a pass into a fail, so small losses get missed.'],
-2:['Phone level or goniometer','Any free level or inclinometer app, or a plastic goniometer.','Adds real numbers for every joint. This is the biggest step up, and a phone is enough.'],
+// Level 1 (no tools) was dropped in 1.1.0. The keys stay 2 to 4 so saved settings keep their meaning.
+const KIT={2:['Phone level or goniometer','The level built into an iPhone, any free level app, or a plastic goniometer. Also a tape measure and a wall.','Real numbers for every joint, plus balance and soreness.'],
 3:['Add a grip tester','A hand grip dynamometer.','Adds grip strength each week. Grip can miss forearm fatigue that finger strength picks up.'],
 4:['Add a handheld strength tester','A handheld dynamometer, and a belt for the legs.','Adds cuff, finger and leg strength. Weak cuff strength in preseason went with serious throwing injuries in one pro organization.']};
 const INJ=['Shoulder','Elbow','Forearm','Trunk or back','Leg','Other'];
-const inKit=(m,kit)=>m.lo?kit===1:m.q<=kit;
+// lo: pass or fail tests from the old no-tools level. Kept so old results still show; the coach screen still uses two of them.
+const inKit=(m,kit)=>!m.lo&&m.q<=kit;
 const tests=(type,kit)=>M.filter(m=>m.tiers.includes(type)&&(type==='c'||inKit(m,kit)));
 const BY=Object.fromEntries(M.map(m=>[m.k,m]));
 const TYPES={f:['Full screen','About 25 to 30 minutes. Baseline dates.'],w:['Weekly check','About 5 minutes. Same day each week, before throwing.'],r:['Before throwing','About 2 minutes.'],g:['After throwing','About 2 minutes. Never used as a baseline.'],c:['Coach screen','Three pass or fail tests, no tools.']};

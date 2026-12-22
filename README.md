@@ -22,10 +22,9 @@ After the first visit it opens without internet. Exercise links need internet.
 
 | Level | Need |
 | --- | --- |
-| 1. No tools | Wall, tape measure, floor tape |
-| 2. Phone level or goniometer | Any free level app |
-| 3. Add a grip tester | Grip dynamometer |
-| 4. Add a handheld strength tester | Handheld dynamometer, belt for legs |
+| 1. Phone level or goniometer | The level built into an iPhone or any free level app, a tape measure, a wall |
+| 2. Add a grip tester | Grip dynamometer |
+| 3. Add a handheld strength tester | Handheld dynamometer, belt for legs |
 
 ## Records, backups and more than one device
 
