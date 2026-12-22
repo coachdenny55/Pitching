@@ -1,0 +1,5 @@
+node_modules/
+pitcher-mobility-backup-*.json
+pitcher-mobility-*.csv
+*.png.tmp
+.DS_Store
