@@ -73,10 +73,13 @@ Each player logs an arm check, what they threw and their own measurements. The a
 
 The trainer app has two pages for coaches. A coach who only programs can skip the equipment questions.
 
-- **Library:** about 120 arm care, throwing, mound, strength and conditioning items. Change any wording, star or hide items, and add your own with an explanation and a video link. Templates are one day or a run of up to 14 days.
+- **Library:** about 220 throwing, arm care, strength, core and sprint items, plus ready-made days and weeks. Edit any of it, remove what you don't use and put it back later. An app update never overwrites a coach's changes. Add your own one at a time or as a list; a name and a folder are enough.
 - **Program:** a week board for the whole staff. Fill it from a template for one pitcher or a group, repeat it, then tap any day to add, remove or swap items. A standing swap for one pitcher applies every time and also changes the app's own routines on that player's phone.
 - **Recommendations:** each day shows the warm-up, recovery routine and single exercises that fit its planned throwing, by the same rules as the player's phone. They read the outings before and after that day.
 - **From the screen:** one low reading offers a single light exercise and asks for a retest. When two checks in a row agree, or a large side gap shows up, the pitcher's week offers one exercise per weak area for before throwing, after throwing and Strength Block days. Nothing goes in until a coach or trainer taps to accept it. Soreness of 5 or more puts everything on hold. Soreness of 3 or 4, a new loss of elbow straightening, or a drop of twice the usual limit gets no one-reading exercise and points to the athletic trainer. The twice-the-limit line is our judgment. When the area is back to normal, the app offers to take the work out. The reasons never leave the device, only the exercises do.
+- **Pick-one slots:** a slot in a day can hold up to 12 choices. The player picks, the coach picks one, or the app rotates them each time the day is filled in. The player's pick comes back with their file.
+- **Tap in days:** on the week board, pick a saved day and tap it onto any pitcher's day.
+- **Pitch Smart note:** a small rest-day note by age group, off unless you turn it on in Backup and settings.
 - **Folders:** the library opens to folders by kind, plus Starred, Yours, See all and a search.
 - **Sending:** the app writes a message that the player pastes into Arm care (**Get a plan from my coach**). It can also be sent as a file, or as one message for the group. The message is compressed, **not locked**, so anyone who has it can read the plan. A changed or cut-off message is refused. Nothing proves who sent it.
 - A plan never overrides the player's arm check. On a Stop there is no plan. If a player throws more than planned, the app shows the routine for the real load instead.
@@ -95,6 +98,7 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `css/theme.css`: **all colors, fonts and corner sizes for both apps.** Change this one file to restyle them.
 - `css/style.css`: layout for both apps
 - `js/library.js` and `js/routines.js`: exercises, routines and the rules that pick one
+- `js/training.js`: throwing days, plyo blocks, bullpen scripts, sprints, circuits, lifts, core and the pick-one groups
 - `js/program.js`: the rest of the library, ready-made templates, and the plan message. Used by both apps
 - `js/plan.js`: the Program and Library pages
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
