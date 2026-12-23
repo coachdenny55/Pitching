@@ -93,7 +93,10 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  /* A pick-one group in the library: menu is a list of [item id, dose]. */
  const MENU=x=>Array.isArray(x?.menu)&&x.menu.length>0,menu=a=>a.slice(0,12).map(q=>typeof q==='string'?[q,'']:[q?.[0],str(q?.[1],120)]).filter(q=>id(q[0]));
  const BY=['c','r'];
- const item=x=>{if(!x||!id(x.id)||!str(x.name,80)||!own(CATS,x.cat))return null;const k=MENU(x)?null:x.k&&own(KINDS,x.k)&&isThrow(x)?x.k:isThrow(x)?'catch':null,n=int(x.n,999);return{id:x.id,cat:x.cat,name:str(x.name,80),how:str(x.how,2000),link:url(x.link),dose:str(x.dose,120),...(own(SECS,x.sec)?{sec:x.sec}:{}),...(MENU(x)?{menu:menu(x.menu),...(BY.includes(x.by)?{by:x.by}:{})}:{}),...(k?{k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})}:{})}};
+ /* The steps of a routine a coach made or changed, in the same shape as routines.js. */
+ const picks=a=>(Array.isArray(a)?a.slice(0,30):[]).filter(Array.isArray).map(c=>[id(c[0])?c[0]:'',str(c[1],120),str(c[2],120),...(c[3]==='loose'?['loose']:[])]).filter(c=>c[0]||c[1]);
+ const rsteps=a=>a.slice(0,30).map(s=>{const n=str(s?.n,80),d=str(s?.d,160),note=str(s?.note,400),c=picks(s?.c),w=picks(s?.swap?.c);return{...(n?{n}:{}),...(d?{d}:{}),...(note?{note}:{}),...(s?.loose?{loose:1}:{}),...(s?.two?{two:1}:{}),...(s?.circ?{circ:1}:{}),c:c.length?c:n?[['',n,'']]:[],...(w.length?{swap:{note:str(s.swap.note,400),c:w}}:{})}}).filter(s=>s.c.length);
+ const item=x=>{if(!x||!id(x.id)||!str(x.name,80)||!own(CATS,x.cat))return null;const k=MENU(x)?null:x.k&&own(KINDS,x.k)&&isThrow(x)?x.k:isThrow(x)?'catch':null,n=int(x.n,999);return{id:x.id,cat:x.cat,name:str(x.name,80),how:str(x.how,2000),link:url(x.link),dose:str(x.dose,120),...(own(SECS,x.sec)?{sec:x.sec}:{}),...(id(x.of)?{of:x.of}:{}),...(x.cat==='rout'&&Array.isArray(x.rs)?{rs:rsteps(x.rs),...(own(R,x.rt)?{rt:x.rt}:{})}:{}),...(MENU(x)?{menu:menu(x.menu),...(BY.includes(x.by)?{by:x.by}:{})}:{}),...(k?{k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})}:{})}};
  const map=m=>{const o={};for(const k of Object.keys(m||{}).slice(0,200))if(id(k)&&(m[k]===''||id(m[k])))o[k]=m[k];return o};
  /* Standing locks for one pitcher: {item id: [last day or '', note]}. */
  const locks=m=>{const o={};for(const k of Object.keys(m||{}).slice(0,40))if(id(k)&&Array.isArray(m[k]))o[k]=[day(m[k][0])?m[k][0]:'',str(m[k][1],200)];return o};
@@ -101,14 +104,16 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  const row=r=>{if(!r||!id(r.id))return null;const b={id:r.id,kind:r.kind,mod:t(r.mod),...(r.del===true?{del:true}:{})};
   if(r.kind==='item'){const x=item(r);return x?{...x,...b}:null}
   if(r.kind==='star'||r.kind==='hide')return b;
-  if(r.kind==='tpl'){const n=str(r.name,60);return n?{...b,name:n,days:(Array.isArray(r.days)?r.days.slice(0,14):[]).map(body)}:null}
+  if(r.kind==='tpl'){const n=str(r.name,60);return n?{...b,name:n,...(id(r.of)?{of:r.of}:{}),days:(Array.isArray(r.days)?r.days.slice(0,14):[]).map(body)}:null}
   if(!id(r.p))return null;
   if(r.kind==='pre')return{...b,id:'pr_'+r.p,p:r.p,key:str(r.key,80),items:(Array.isArray(r.items)?r.items.slice(0,20):[]).filter(x=>id(x?.i)&&own(SECS,x.s)).map(x=>({i:x.i,s:x.s})),...(r.no?{no:true}:{}),...(r.lock==='n'||day(r.lock)?{lock:r.lock}:{})};
   if(r.kind==='lock')return{...b,id:'lk_'+r.p,p:r.p,map:locks(r.map)};
   if(r.kind==='swap')return{...b,id:'sw_'+r.p,p:r.p,map:map(r.map)};
   if(r.kind==='day')return day(r.date)?{...b,id:r.p+'_'+r.date,p:r.p,date:r.date,...body(r),...(num(r.sent)?{sent:r.sent}:{})}:null;return null};
  /* What the coach sees for one id: the built-in item, their changes to it, or their own item. */
- const get=(own,i)=>{const c=own?.[i];const b=ITEMS[i];if(c&&!c.del&&c.kind!=='tpl')return{...b,steps:undefined,k:undefined,n:undefined,e:undefined,sec:undefined,...c,links:!c.link?[]:b?.links[0]?.[1]===c.link?b.links:[['See it',c.link]],mine:true,base:!!b};return ITEMS[i]};
+ const get=(own,i)=>{const c=own?.[i];const b=ITEMS[i];if(c&&!c.del&&c.kind!=='tpl')return{...b,steps:undefined,k:undefined,n:undefined,e:undefined,sec:undefined,...c,links:!c.link?[]:b?.links[0]?.[1]===c.link?b.links:[['See it',c.link]],mine:true,base:!!b,...(c.rs?{r:b?.r||c.id}:{})};return ITEMS[i]};
+ /* A routine the way routines.js writes it, with a coach's changes if there are any. base: the built-in routine it is, or was copied from. */
+ const routine=x=>x?.rs?{...R[x.rt||x.r],n:x.name,t:x.dose,i:x.how,s:x.rs}:own(R,x?.r||'')?R[x.r]:null,base=x=>x?.rt||(own(R,x?.r||'')?x.r:'');
  const from=(x,s,get=i=>ITEMS[i])=>{if(!MENU(x))return one(x,s);const o=menu(x.menu).map(([i,d])=>{const y=get(i);return y&&!MENU(y)?opt(y,d):null}).filter(Boolean);if(!o.length)return one({...x,menu:undefined},s);const e={u:uid(),i:o[0].i,s:isThrow(x)?'thr':s&&s!=='thr'?s:x.sec||CATS[x.cat][1]};return o.length<2?{...e,...o[0]}:{...e,...o[0],o,t:x.name,...(x.by?{by:x.by}:{})}};
  const one=(x,s)=>({u:uid(),i:x.id,s:isThrow(x)?'thr':s&&s!=='thr'?s:x.sec||CATS[x.cat][1],...(x.dose?{d:x.dose}:{}),...(x.k?{k:x.k,...(num(x.n)?{n:x.n}:{}),...(x.e?{e:x.e}:{})}:{})});
  const thrOf=d=>(d?.items||[]).filter(e=>e.k).map(e=>({k:e.k,n:e.n,e:e.e}));
@@ -137,19 +142,20 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  const pack=async o=>{const s='PLAN1:'+enc(await pipe(te.encode(JSON.stringify(o)),new CompressionStream('deflate-raw'),5e6));return s+':'+await Team.mark(s)};
  const lean=e=>[e.i,e.s,e.d||'',e.x||'',e.k||0,e.n??-1,e.e||0,e.u,...(e.o&&e.by!=='r'?[[e.t,e.o.map(q=>[q.i,q.d||'',q.k||0,q.n??-1,q.e||0]),...(e.by?[1,e.w||'']:[])]]:[])];
  /* plans: [{code, ids, days: {date: day or null}, map, locks}]. Only the items these plans use, and only the coach's own, travel along. */
- const make=(src,name,plans,own,fromDate,toDate,role)=>{const items={},need=i=>{const c=own[i];if(c&&!c.del)items[i]=[c.cat,c.name,c.how,c.link,c.dose]};
+ const own1=Object.hasOwn,stepIds=x=>(x.rs||[]).flatMap(s=>[...s.c,...(s.swap?.c||[])]).map(c=>c[0]).filter(Boolean);
+ const make=(src,name,plans,own,fromDate,toDate,role)=>{const items={},need=i=>{const c=own[i];if(c&&!c.del&&!own1(items,i)){items[i]=[c.cat,c.name,c.how,c.link,c.dose,...(c.rs?[c.sec||'',c.rt||'',c.rs]:[])];stepIds(c).forEach(need)}};
   const out=plans.map(p=>{const d={};for(const k in p.days){const x=p.days[k];if(!x||x.del)continue;x.items.forEach(e=>{need(e.i);if(e.by!=='r')e.o?.forEach(q=>need(q.i))});d[k]=[loadOfPlan(x)??-1,x.note||'',x.items.map(lean)]}for(const k in p.map)if(p.map[k])need(p.map[k]);for(const k in p.locks)need(k);return{c:p.code,i:p.ids,d,m:p.map,...(Object.keys(p.locks||{}).length?{l:p.locks}:{})}});
   return{v:1,s:src,n:name,...(role==='t'?{r:'t'}:{}),at:Date.now(),f:fromDate,t:toDate,x:items,p:out}};
  /* Finds a plan in pasted text. Null when there is none; throws when it was cut off or changed. */
  const read=async text=>{const s=text.replace(/\s+/g,''),m=s.match(/PLAN1:([0-9A-Za-z]+):([0-9a-f]{8})/);if(!m){if(/PLAN1:/.test(s))throw Error('cut');return null}if(await Team.mark('PLAN1:'+m[1])!==m[2])throw Error('cut');
   return clean(JSON.parse(new TextDecoder().decode(await pipe(dec(m[1]),new DecompressionStream('deflate-raw'),3e6))))};
- const clean=o=>{if(o?.v!==1||!id(o.s)||!day(o.f)||!day(o.t)||o.f>o.t||!Array.isArray(o.p))return null;const items={};for(const k of Object.keys(o.x||{}).slice(0,400)){const a=o.x[k];if(!Array.isArray(a))continue;const x=item({id:k,cat:a[0],name:a[1],how:a[2],link:a[3],dose:a[4]});if(x)items[k]=x}
+ const clean=o=>{if(o?.v!==1||!id(o.s)||!day(o.f)||!day(o.t)||o.f>o.t||!Array.isArray(o.p))return null;const items={};for(const k of Object.keys(o.x||{}).slice(0,400)){const a=o.x[k];if(!Array.isArray(a))continue;const x=item({id:k,cat:a[0],name:a[1],how:a[2],link:a[3],dose:a[4],sec:a[5],rt:a[6],rs:a[7]});if(x)items[k]=x}
   const plans=o.p.slice(0,80).map(p=>{const days={};for(const k of Object.keys(p?.d||{}).slice(0,200)){const a=p.d[k];if(!day(k)||k<o.f||k>o.t||!Array.isArray(a))continue;days[k]=body({load:a[0],unk:a[0]===-1,note:a[1],items:(Array.isArray(a[2])?a[2]:[]).filter(Array.isArray).map(e=>({i:e[0],s:e[1],d:e[2],x:e[3],k:e[4],n:e[5],e:e[6],u:e[7],...(Array.isArray(e[8])&&Array.isArray(e[8][1])?{t:e[8][0],o:e[8][1].filter(Array.isArray).map(q=>({i:q[0],d:q[1],k:q[2],n:q[3],e:q[4]})),...(e[8][2]===1?{by:'c',w:e[8][3]}:{})}:{})}))})}return{code:str(p?.c,20),ids:(Array.isArray(p?.i)?p.i:[]).filter(id).slice(0,20),days,map:map(p?.m),locks:locks(p?.l)}});
   return plans.length?{src:o.s,name:str(o.n,30)||'Your coach',role:o.r==='t'?'t':'',at:t(o.at),from:o.f,to:o.t,items,plans}:null};
  /* What a phone keeps: one plan per coach or trainer, so one never wipes the other's. */
  const kept=a=>{const o={};for(const k of Object.keys(a||{}).slice(0,6)){const s=a[k];if(!id(k)||!s)continue;const days={},items={};for(const d in s.days||{})if(day(d))days[d]=body(s.days[d]);for(const i in s.items||{}){const x=item(s.items[i]);if(x)items[x.id]=x}o[k]={name:str(s.name,30)||'Your coach',role:s.role==='t'?'t':'',at:t(s.at),days,items,map:map(s.map),locks:locks(s.locks)}}return o};
- const accept=(all,pk,plan,today)=>{const old=all[pk.src],days={},cut=addDays(today,-60);for(const d in old?.days||{})if((d<pk.from||d>pk.to)&&d>=cut)days[d]=old.days[d];Object.assign(days,plan.days);const used=new Set([...Object.values(days).flatMap(d=>d.items.flatMap(e=>[e.i,...(e.o||[]).map(q=>q.i)])),...Object.values(plan.map),...Object.keys(plan.locks||{})]),items={};for(const[k,x]of Object.entries({...old?.items,...pk.items}))if(used.has(k))items[k]=x;return{...all,[pk.src]:{name:pk.name,role:pk.role,at:pk.at,days,items,map:plan.map,locks:plan.locks}}};
- return{MENU,use,opt,fit1,turn,pin,touches,mailText,mailFind,mailOpen,id,row,item,body,entry,get,from,uid,url,loadOfPlan,thrOf,swaps,fit,pack,make,read,kept,accept,isOuting:d=>!!d&&!d.del&&(d.items||[]).some(e=>e.k==='game'||e.k==='live')}})();
+ const accept=(all,pk,plan,today)=>{const old=all[pk.src],days={},cut=addDays(today,-60);for(const d in old?.days||{})if((d<pk.from||d>pk.to)&&d>=cut)days[d]=old.days[d];Object.assign(days,plan.days);const used=new Set([...Object.values(days).flatMap(d=>d.items.flatMap(e=>[e.i,...(e.o||[]).map(q=>q.i)])),...Object.values(plan.map),...Object.keys(plan.locks||{})]),items={},all1={...old?.items,...pk.items};for(const k of[...used])if(own(all1,k))stepIds(all1[k]).forEach(i=>used.add(i));for(const[k,x]of Object.entries(all1))if(used.has(k))items[k]=x;return{...all,[pk.src]:{name:pk.name,role:pk.role,at:pk.at,days,items,map:plan.map,locks:plan.locks}}};
+ return{routine,base,MENU,use,opt,fit1,turn,pin,touches,mailText,mailFind,mailOpen,id,row,item,body,entry,get,from,uid,url,loadOfPlan,thrOf,swaps,fit,pack,make,read,kept,accept,isOuting:d=>!!d&&!d.del&&(d.items||[]).some(e=>e.k==='game'||e.k==='live')}})();
 
 /* ---------- ready-made templates ----------
    Starting points built from the arm care routines. An entry is an item id, or [id, changes]. Counts are examples to edit. */

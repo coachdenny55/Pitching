@@ -81,6 +81,8 @@ The trainer app has two pages for coaches. A coach who only programs can skip th
 - **Locks:** a coach or trainer can lock one choice for one pitcher, for a day, a few weeks or until they unlock it, with a short note. A screen exercise can lock the slots that already offer it until the weak spot is back to normal. The player sees who locked it, never the screening reason. If two people lock the same slot, the athletic trainer's lock wins (set **You are** on the Send page).
 - **Tap in days:** on the week board, pick a saved day and tap it onto any pitcher's day.
 - **Pitch Smart note:** a small rest-day note by age group, off unless you turn it on in Backup and settings.
+- **Duplicate:** copy any exercise, day, week or full routine and change the copy. It stays in the same folder, right after the original, and also shows under Yours. A copied day lists what is different.
+- **Routines:** the steps inside a full routine can be edited, in the original or a copy. The player gets the changed version with the next plan that uses it.
 - **Folders:** the library opens to folders by kind, plus Starred, Yours, See all and a search.
 - **Sending:** the app writes a message that the player pastes into Arm care (**Get a plan from my coach**). It can also be sent as a file, or as one message for the group. The message is compressed, **not locked**, so anyone who has it can read the plan. A changed or cut-off message is refused. Nothing proves who sent it.
 - A plan never overrides the player's arm check. On a Stop there is no plan. If a player throws more than planned, the app shows the routine for the real load instead.
