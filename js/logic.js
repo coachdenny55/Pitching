@@ -6,6 +6,8 @@ const SIDE={t:'Throwing',n:'Other',b:'Back leg',f:'Front leg'};
 const M=[
 {k:'sh5',was:'sosh',q:1,a:'sore',l:'Shoulder soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Ask for 0 to 5. 0 perfect, 1 good, 2 noticeable, 3 see the athletic trainer, 4 no throwing until the trainer clears it, 5 stop. Sharp pain, numbness or tingling is a stop at any number.'},
 {k:'el5',was:'soel',q:1,a:'sore',l:'Elbow soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Same 0 to 5 scale. Ask about the inside of the elbow by name.'},
+// What the trainer sees and feels, saved as 0, 1 or 2. Not a player score.
+{k:'sw',q:1,a:'sore',l:'Swelling, trainer check',s:['sh','el','fh'],sl:{sh:'Shoulder',el:'Elbow',fh:'Forearm or hand'},opts:['None','Mild','Obvious'],tiers:'wrgf',max:2,how:'Look and feel, next to the other arm. Mild is puffiness you have to look for. Obvious is swelling anyone would notice. Record None once it is gone, because a mark stays until the next time you check that spot. A whole arm or hand that swells, turns blue or red, or feels heavy can be a blood clot. Send them to a doctor the same day.'},
 // Soreness used to be 0 to 10. Kept so old checks still read right. New checks don't ask for these.
 {k:'sosh',old:1,q:1,a:'sore',l:'Shoulder soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
 {k:'soel',old:1,q:1,a:'sore',l:'Elbow soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
@@ -14,8 +16,10 @@ const M=[
 {k:'ir',q:2,a:'shoulder',l:'Shoulder internal rotation',u:'°',s:TN,tiers:'wrgf',mdc:6,max:120,how:'Same position. Hold the front of the shoulder down and turn the forearm forward. Stop when the shoulder blade starts to lift.'},
 {k:'tot',q:2,a:'shoulder',l:'Total rotation',u:'°',s:TN,calc:v=>s=>num(v['er_'+s])&&num(v['ir_'+s])?v['er_'+s]+v['ir_'+s]:null,mdc:10,tiers:''},
 {k:'fl',q:2,a:'shoulder',l:'Shoulder flexion',u:'°',s:TN,tiers:'wrgf',mdc:8,max:200,how:'On the back, knees bent, low back flat. Hold the outside edge of the shoulder blade and raise the arm overhead.'},
+{k:'ab',q:2,a:'shoulder',l:'Shoulder abduction',u:'°',s:TN,tiers:'f',mdc:10,max:200,how:'On the back, palm up. The pitcher raises the arm out to the side and up toward the ear on their own, without leaning the trunk or shrugging. A plastic goniometer is steadier than a digital one here. In one study of healthy adults, repeat readings by the same tester could differ by about 10° with a goniometer and 14 to 21° with a digital one.'},
 {k:'had',q:2,a:'shoulder',l:'Horizontal adduction',u:'°',s:TN,tiers:'f',mdc:8,max:90,how:'On the back, shoulder blade pinned, bring the arm across the chest. Record degrees past straight up.'},
 {k:'ee',q:2,a:'forearm',l:'Elbow, degrees short of straight',u:'°',s:TN,tiers:'gf',mdc:5,low:1,max:60,how:'On the back, palm up. Enter 0 if the elbow is straight or goes past straight. A throwing elbow that sits a little short is common. A new loss is what matters.'},
+{k:'ef',q:2,a:'forearm',l:'Elbow flexion',u:'°',s:TN,tiers:'f',mdc:6,max:170,how:'On the back, palm up. The pitcher bends the elbow as far as it goes on their own. Measure from straight, along the outside of the arm. Major league pitchers averaged about 140°. The 6° limit comes from surgery patients measured by the same tester, so treat it as a guide.'},
 {k:'pro',q:2,a:'forearm',l:'Pronation',u:'°',s:TN,tiers:'f',mdc:6,max:120,how:'Elbow bent 90° at the side, thumb up, holding a pencil. Turn the palm down. Measure the pencil against vertical.'},
 {k:'sup',q:2,a:'forearm',l:'Supination',u:'°',s:TN,tiers:'f',mdc:6,max:120,how:'Same position. Turn the palm up.'},
 {k:'ff',q:4,a:'forearm',l:'Finger flexor force, throwing arm',u:' lb',s:['p','s'],sl:{p:'Palm down',s:'Palm up'},tiers:'f',pct:15,max:200,how:'Middle and ring fingers curl into the dynamometer, elbow bent. Two tries each with the palm down (fastball) and palm up (breaking ball). Record the average.'},
@@ -96,6 +100,8 @@ function analyse(raw){const list=order(raw.filter(c=>!c.del)),F=[],areas={};
  const stale=m=>last(c=>has(c,m))<last(c=>M.some(x=>x.a===m.a&&!x.lo&&!x.pf&&!x.trend&&has(c,x)));
  const up=(a,st,d)=>{const q=areas[a];if(RANK[st]>RANK[q.st])q.st=st;if(!q.date||d>q.date)q.date=d};
  for(const m of M){if(m.a==='info'||m.trend)continue;if(m.lo&&stale(m))continue;
+  if(m.opts){for(const s of m.s){const c=[...list].reverse().find(c=>num(val(c,m,s)));if(!c)continue;const x=val(c,m,s),st=x>=2?'stop':x>=1?'retest':'ok';up('sore',st,c.date);
+   if(st!=='ok')F.push({m,s,st,date:c.date,first:c.date,area:'sore',text:`${st==='stop'?'Obvious':'Mild'} swelling, ${lab(m,s).toLowerCase()}${c.type==='g'?', after throwing':''}. `+(st==='stop'?'No throwing until the athletic trainer clears it.':'The athletic trainer looks again before they throw.')})}continue}
   if(m.a==='sore'){if(m.old)continue;const w=BY[m.was],c=[...list].reverse().find(c=>num(val(c,m,''))||num(val(c,w,'')));if(c){const now=num(val(c,m,'')),x=val(c,now?m:w,''),st=now?x>=4?'stop':x>=2?'retest':'ok':x>=5?'stop':x>=3?'retest':'ok';up('sore',st,c.date);
    if(st!=='ok')F.push({m:now?m:w,s:'',st,date:c.date,first:c.date,area:'sore',text:`${m.l} was ${x} out of ${now?5:10}${c.type==='g'?' after throwing':''}. `+(st==='stop'?now&&x===5?'Stop for the day. The athletic trainer sees them now.':'No throwing until the athletic trainer clears it.':now&&x===3?'The athletic trainer sees them before they throw.':'Warm up longer and ask again. If it is still there, see the athletic trainer before throwing.')})}continue}
   let moved=false;
