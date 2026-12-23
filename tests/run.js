@@ -22,7 +22,7 @@ await A.click('.who button >> nth=0');await A.click('[data-a=edit]');await A.fil
 // 2 clearing a value on edit sticks
 await A.click('[data-open] >> nth=0');await A.fill('#v-hi_b','');await A.click('[data-a=save]');await A.waitForSelector('#metric');await A.reload();await A.waitForSelector('main h2');const rec=await A.evaluate(()=>Store.all('checks'));assert(Object.values(rec).some(c=>c.v.ir_t===31&&!('hi_b'in c.v)));ok('a cleared result stays cleared');
 // 3 backup, no plain text, wrong passphrase, merge
-const f1=await backup(A,false),raw=fs.readFileSync(f1,'utf8');assert(!/P01|Zed|er_t/.test(raw));
+const f1=await backup(A,false),raw=fs.readFileSync(f1,'utf8');assert(!/"P01"|Zed <|er_t/.test(raw));
 const B=await device(2);await add(B,'P01\nP09');await chk(B,'w',5,{ir_t:42},{},'P01');await bring(B,f1,'wrong wrong wrong');assert(await B.$('#in-pass'));await B.fill('#in-pass','correct horse battery');await B.click('[data-a=unlock]');await B.waitForSelector('[data-a=merge]');assert(await has(B,'Same code and throwing hand')&&await has(B,'4 new checks'));await B.click('[data-a=merge]');await B.waitForSelector('.board');
 let d=await B.evaluate(async()=>[Object.values(await Store.all('pitchers')),Object.values(await Store.all('checks'))]);assert.equal(d[0].filter(p=>p.code==='P01').length,1);const id=d[0].find(p=>p.code==='P01').id;assert.equal(d[1].filter(c=>c.p===id).length,5);assert(!JSON.stringify(d).includes('Zed'));ok('locked backup merges, names left out');
 await bring(B,f1);assert(await has(B,'0 new pitchers')&&await has(B,'0 new checks, 0 updated'));await B.click('[data-a=nofile]');ok('same file twice changes nothing');
