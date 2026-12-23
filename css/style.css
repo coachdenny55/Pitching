@@ -90,4 +90,4 @@ button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}
 .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.pills i{font-style:normal;font-size:13px;font-weight:500;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
 .ghost{position:fixed;z-index:20;margin:0;pointer-events:none;background:var(--btn);border:1.5px solid var(--go);border-radius:var(--r-md);box-shadow:0 10px 28px rgba(0,0,0,.3);max-height:120px;overflow:hidden}.lifted{opacity:.35}.dline{height:4px;border-radius:2px;background:var(--go);margin:4px 0}.dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .pi .amt{width:120px;flex:none}@media(max-width:860px){.pi>.grip{display:none}}
-.spot{border-top:1px solid var(--line);padding:8px 0}.srow{display:flex;align-items:center;gap:10px}.srow>b{flex:1}.sc{display:flex;gap:6px}.sc button{min-width:44px;padding:0}
+.spot{border-top:1px solid var(--line);padding:8px 0}.sc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0}.sc button{min-width:0;padding:0}
