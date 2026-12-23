@@ -42,6 +42,22 @@ const ITEMS=(()=>{const o={},add=(id,cat,name,how,dose,x={})=>o[id]={id,cat,name
  T('relief','pen','Game, relief','The number is the planned limit. Log what you really throw.','game',20,0);
  const W=(id,cat,name,how,dose,x)=>add('w_'+id,cat,name,how,dose,x);
  W('wrist','fore','Easy wrist and forearm turns','No weight. Slow turns palm up and palm down, then wrist bends.','10 turns, 10 bends');
+ /* Used by the player's body check, and in the library like any other. Light on purpose: movement first, no hard stretching. */
+ W('fsmash','fore','Forearm roll-out','Rest your forearm on a ball or roller on a table. Slow, light passes over the muscle. Stay off the bone on the inside of the elbow.','60 sec',{sec:'pre'});
+ W('wriststr','fore','Palm-down forearm stretch','Arm in front, elbow slightly bent, palm down. Ease the fingers toward you with the other hand. Light pull on top of the forearm only.','2 × 20 sec',{sec:'pre'});
+ W('fist','fore','Open and close','Arms relaxed. Make a loose fist, then spread the fingers wide.','2 × 20',{sec:'pre'});
+ W('shrug','scap','Light band shrugs','Stand on a light band. Shrug straight up, pause, and lower slowly. It should feel easy.','2 × 10, light',{sec:'pre'});
+ W('catcow','mob','Cat-cow','Hands and knees. Round your whole back slowly, then let it sink. Stay in the easy range.','8 to 10 slow reps');
+ W('sidereach','mob','Sit-back side reach','Hands and knees, sit back on your heels. Walk both hands to one side until you feel a light pull along your ribs.','2 × 20 sec each side');
+ W('ptilt','core','Pelvic tilts','On your back, knees bent. Gently press your low back into the floor, then let it go.','10 to 12 slow reps',{sec:'pre'});
+ W('kneesq','mob','Easy knee squeeze','On your back, knees bent, ball or fist between them. Squeeze gently, about half effort. Ease off if the groin hurts.','5 × 10 sec');
+ W('bridge','core','Glute bridge','On your back, knees bent. Squeeze your glutes and lift your hips without arching.','2 × 10, hold 2 sec',{sec:'pre'});
+ W('legsw','mob','Leg swings','Hold a wall. Swing one leg front to back, then side to side. Start small and let it grow.','10 each way, each leg');
+ W('kstraight','mob','Lying knee straightener','On your back, hold behind one thigh. Straighten the knee until you feel a light pull, then bend it. Keep it moving.','10 slow reps each side');
+ W('march','warm','Marching walk','Walk tall and lift each knee to hip height. Easy pace.','2 × 20 yards');
+ W('quadst','mob','Half-kneeling quad stretch','Back knee on a pad. Hold the back foot, tuck your hips under, and stay tall. Skip it if kneeling bothers the knee.','2 × 20 sec each side');
+ W('wallsit','str','Easy wall sit','Back on a wall, slide down only part way. Hold where the knees feel fine.','3 × 20 sec',{sec:'pre'});
+ W('heelup','str','Two-leg heel raises','Both feet. Up for 2 seconds, down for 2.','2 × 12',{sec:'pre'});
  W('kwmob','mob','Knee-to-wall rocks','Heel down, drive the knee to the wall over the little toe.','2 × 12 each side');
  W('calfst','mob','Calf stretch, straight and bent knee','Back heel down. Once with the knee straight, once with it bent.','30 sec each, twice',{sec:'post'});
  W('reach','mob','Diagonal reaches','Stand on one leg and reach the other foot behind and across. Keep the hips level.','2 × 5 each side');
