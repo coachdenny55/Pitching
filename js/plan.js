@@ -43,6 +43,7 @@ const tag=l=>l===null?'':`<span class="tag" ${lt(l)}>${LOADS[l]}</span>`;
 function warns(p,date,d){const out=[],near=n=>{const q=addDays(date,n),pl=dayOf(p,q),lg=ctx.dayLog(p,q);return pl&&Prog.isOuting(pl)||lg&&isOuting(lg)?q:null};if(!d)return out;
  if(d.items.some(e=>isR(e,'strength'))){const q=[0,-1,-2,1,2].map(near).find(Boolean);if(q||Prog.isOuting(d))out.push(`The Strength Block needs 3 days on both sides of a game outing. ${q===date||!q?'This is an outing day':'There is an outing on '+wd(q,{weekday:'long'})}.`)}
  const y=addDays(date,-1),yl=ctx.dayLog(p,y),yp=dayOf(p,y),l=planLoad(d),before=(yl&&loadOf(yl))??planLoad(yp);if(l>=2&&before===4)out.push('The day before is a Very high load. Day 1 is usually the sorest, so keep it to recovery or easy catch.');
+ if(d.items.some(e=>e.i==='w_screen')&&(Prog.isOuting(d)||near(-1)))out.push('A weekly screen reads best two days or more after an outing. Right after throwing, a stiffer shoulder is normal.');
  return out}
 /* Optional: MLB and USA Baseball Pitch Smart rest days after a game, from the pitches logged, or planned if nothing is logged. Off unless someone turns it on. */
 function restNote(p,date,d){const R=PSMART[ctx.SET().ps];if(!R||!d?.items.some(e=>e.k==='game'))return'';for(let n=1;n<=4;n++){const q=addDays(date,-n),lg=ctx.dayLog(p,q),T=lg&&loadOf(lg)!==null?lg.thr:Prog.thrOf(dayOf(p,q)),c=(T||[]).filter(t=>t.k==='game').reduce((a,t)=>a+(t.n||0),0),need=R[1].filter(x=>c>x).length;
@@ -196,6 +197,7 @@ const range=()=>{const a=[];for(let d=S.from;d<=S.to&&a.length<92;d=addDays(d,1)
 function vSend(){const L=people(),R=range(),has=p=>R.filter(d=>dayOf(p,d)).length,W=[...S.who].filter(p=>P(p)&&(has(p)||R.some(d=>changed(p,d))));
  return`<button class="link" data-x="back">Back to the week</button><h2>Send plans</h2><p>Each player gets a message to paste into the Arm care app. Nothing is sent until you choose who gets it.</p>
  <div class="grid" style="align-items:end"><label>Your name, as players see it<input data-f="myname" maxlength="30" value="${E(src().name||'')}" placeholder="Coach"></label><label>You are<select data-f="role"><option value="">A coach</option><option value="t" ${src().role==='t'?'selected':''}>An athletic trainer</option></select></label><label>From<input type="date" data-f="from" value="${S.from}"></label><label>To<input type="date" data-f="to" value="${S.to}"></label></div>
+ <label class="ck"><input type="checkbox" data-f="first" ${src().first?'checked':''}>Players do their arm check before the plan opens</label><p class="mute">${src().first?'Today\'s plan stays closed on their phone until they enter shoulder and elbow soreness.':'Off: the plan is always open, and the arm check is marked to do first.'} Takes effect with the next plan you send.</p>
  <h3>Who gets it</h3>${whoPick()}
  ${W.length?W.map(p=>{const last=Math.max(0,...R.map(d=>G()[p+'_'+d]?.sent||0)),ch=R.some(d=>changed(p,d));return`<div class="f row"><span style="flex:1 1 180px"><b>${E(P(p).code)}</b> <small>${has(p)} day${has(p)===1?'':'s'} planned. ${last?(ch?'Changed since you sent it.':'Sent '+nice(ctx.ymd(last))+'.'):'Not sent yet.'}</small></span><button class="${ch?'pri':''}" data-x="msg|${E(p)}">${S.msg?.for===p?'Ready below':'Make the message'}</button></div>`}).join(''):`<p class="mute">${S.who.size?'Nothing is planned for them on these days.':'Pick at least one pitcher.'}</p>`}
  ${W.length>1?`<div class="note"><b>Or send one message to the group.</b><p>Paste it in the team chat. Each player's app picks out the plan with their code. Anyone in the chat could look up a teammate's plan and swaps, so send those one at a time if that matters.</p><button data-x="msg|group">Make one message for all ${W.length}</button></div>`:''}
@@ -203,7 +205,7 @@ function vSend(){const L=people(),R=range(),has=p=>R.filter(d=>dayOf(p,d)).lengt
  <h2>How players get it</h2><ol><li>They copy your whole message, or save the file.</li><li>They open Arm care and tap <b>Get a plan from my coach</b> on the Today page.</li><li>Today's work shows up with your explanations. When you change a plan, send it again and it replaces the old days.</li></ol><p class="mute">Their check-offs come back with the file they send you. Bring it in on the Workload page.</p>`}
 async function message(forWho){const R=range(),ids=forWho==='group'?[...S.who].filter(p=>P(p)&&R.some(d=>dayOf(p,d)||changed(p,d))):[forWho];if(!src().id)await ctx.setting({src:{...src(),id:ctx.uid(),name:src().name||''}});
  const plans=ids.map(i=>{const p=P(i),days={};for(const d of R){const r=dayOf(i,d);if(r)days[d]=r}return{code:p.code,ids:[p.id,...(p.alias||[])],days,map:swapsOf(i),locks:sentLocks(i)}}),name=src().name||'your coach';
- const o=Prog.make(src().id,name,plans,G(),S.from,S.to,src().role),who=forWho==='group'?'':` for ${P(forWho).code}`,text=`Your plan${who} from ${name}, ${nice(S.from)} to ${nice(S.to)}. Copy this whole message, open the Arm care app and tap Get a plan from my coach.\n\n${await Prog.pack(o)}`;
+ const o=Prog.make(src().id,name,plans,G(),S.from,S.to,src().role,src().first),who=forWho==='group'?'':` for ${P(forWho).code}`,text=`Your plan${who} from ${name}, ${nice(S.from)} to ${nice(S.to)}. Copy this whole message, open the Arm care app and tap Get a plan from my coach.\n\n${await Prog.pack(o)}`;
  S.msg={for:forWho,ids,text,days:R,at:Date.now()}}
 async function markSent(){const at=S.msg.at,rows=[];for(const p of S.msg.ids)for(const d of S.msg.days){const r=G()[p+'_'+d];if(r&&r.mod<=at)rows.push(['prog',{...r,sent:at}])}await ctx.write(rows);ctx.after()}
 /* ---------- putting things in plans ---------- */
@@ -296,6 +298,7 @@ async function field(t){const[f,u,w]=t.dataset.f.split('|'),v=t.value;
  if(f==='how'||f==='fdate'||f==='from'||f==='to'){S[f]=v;S.msg=null;if(S.to<S.from)S.to=S.from;return draw()}if(f==='reps'){S.reps=Math.max(1,parseInt(v,10)||1);return draw()}
  if(f==='myname'){await ctx.setting({src:{...src(),id:src().id||ctx.uid(),name:v.trim()}});S.msg=null;return $('msgbox')?.remove()}
  if(f==='tplname'){const n=v.trim();if(n)await save([{...tplRow(tpl(S.tpl)),name:n}],'Name');if($('rst'))$('rst').hidden=false;return}
+ if(f==='first'){await ctx.setting({src:{...src(),id:src().id||ctx.uid(),first:t.checked}});S.msg=null;return draw()}
  if(f==='role'){await ctx.setting({src:{...src(),id:src().id||ctx.uid(),role:v}});S.msg=null;return draw()}
  if(f==='lockfor'){S.lockfor=v;return}
  const le=(f==='by'||f==='lkfor'||f==='w')&&cur()?.items.find(e=>e.u===u);

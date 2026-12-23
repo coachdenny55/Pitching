@@ -86,6 +86,8 @@ The trainer app has two pages for coaches. A coach who only programs can skip th
 - **Routines:** the steps inside a full routine can be edited, in the original or a copy. The player gets the changed version with the next plan that uses it.
 - **Folders:** the library opens to folders by kind, plus Starred, Yours, See all and a search.
 - **Sending:** the app writes a message that the player pastes into Arm care (**Get a plan from my coach**). It can also be sent as a file, or as one message for the group. The message is compressed, **not locked**, so anyone who has it can read the plan. A changed or cut-off message is refused. Nothing proves who sent it.
+- **Arm check first:** the plan is open all day and the arm check is marked to do first. A coach or trainer can turn on a setting on the Send page that keeps today's plan closed until the player enters shoulder and elbow soreness.
+- **Weekly screen:** a card in the Warm-up folder. Put it on a low day in a week template and it comes back every week. The planner says so if it lands on an outing day or the day after.
 - A plan never overrides the player's arm check. On a Stop there is no plan. If a player throws more than planned, the app shows the routine for the real load instead.
 - A coach's plan and a trainer's plan sit side by side on the phone. If either one leaves an exercise out, it is left out of both.
 - Check-offs come back in the player's file, including the throwing-only one.
