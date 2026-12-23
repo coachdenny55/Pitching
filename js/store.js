@@ -1,7 +1,7 @@
 /* On-device storage. Nothing in this app sends data over the network. */
 const Store=(()=>{
- const NAME='pitcher-mobility-tracker',STORES=['pitchers','checks','meta','player'];let dbp,ch=null,cb=null;
- const open=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open(NAME,2);r.onupgradeneeded=()=>{for(const s of STORES)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>{dbp=null;no(r.error)}});
+ const NAME='pitcher-mobility-tracker',STORES=['pitchers','checks','meta','player','prog'];let dbp,ch=null,cb=null;
+ const open=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open(NAME,3);r.onupgradeneeded=()=>{for(const s of STORES)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>{dbp=null;no(r.error)}});
  /* Resolves only when the write is on disk. */
  const put=async rows=>{if(!rows.length)return;const d=await open();await new Promise((ok,no)=>{const t=d.transaction([...new Set(rows.map(r=>r[0]))],'readwrite',{durability:'strict'});for(const[s,v]of rows)t.objectStore(s).put(v);t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)});ch?.postMessage(1)};
  const all=async s=>{const d=await open();return new Promise((ok,no)=>{const r=d.transaction(s).objectStore(s).getAll();r.onsuccess=()=>ok(Object.fromEntries(r.result.map(x=>[x.id,x])));r.onerror=()=>no(r.error)})};
@@ -17,11 +17,11 @@ const Clean=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['_
  const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;const inj={};for(const i in p.inj||{}){const x=p.inj[i];if(!id(i)||!x)continue;inj[i]=x.del?{del:true,mod:t(x.mod)}:{date:day(x.date)?x.date:'2000-01-01',area:one(x.area,INJ)||'Other',days:num(x.days)?x.days:0,note:str(x.note,500),mod:t(x.mod)}}
   return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],inj,mod:t(p.mod),...(p.del?{del:true}:{})}};
  const file=f=>{if(!f||typeof f!=='object')return null;let P=f.pitchers,C=f.checks;if(!P)return null;if(!C&&f.logs)C=Object.values(f.logs).flatMap(l=>Object.entries(l?.s||{}).map(([i,c])=>({...c,id:i,p:l.p})));
-  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.keys=Team.clean(f.keys);return o};
+  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);return o};
  return{file}})();
 
 /* Combine a file with what is on this device. Newest edit of each record wins. Returns rows to write; writes nothing. */
-function mergePlan(P,C,inc,byCode,Y={}){const now=Object.values(P),out={},map={},matched=[],added=[],renamed=[];
+function mergePlan(P,C,inc,byCode,Y={},G={}){const now=Object.values(P),out={},map={},matched=[],added=[],renamed=[];
  const same=x=>now.find(p=>p.id===x.id||(p.alias||[]).includes(x.id)||(x.alias||[]).includes(p.id));
  const taken=new Set(now.filter(p=>!p.del).map(p=>p.code.toLowerCase()));
  for(const x of inc.pitchers){let h=same(x);if(!h&&byCode&&!x.del){h=now.find(p=>!p.del&&p.hand===x.hand&&p.code.toLowerCase()===x.code.toLowerCase());if(h)matched.push(x.code)}
@@ -32,7 +32,10 @@ function mergePlan(P,C,inc,byCode,Y={}){const now=Object.values(P),out={},map={}
  const rows=Object.values(out).map(p=>['pitchers',p]);let fresh=0,newer=0;
  for(const c of inc.checks){const h=C[c.id],n={...c,p:map[c.p]};if(!h){if(!n.del)fresh++;rows.push(['checks',n])}else if(c.mod>h.mod){newer++;rows.push(['checks',n])}}
  const plays=playerRows(Y,(inc.player||[]).map(r=>[map[r.p],r]));
- return{rows:[...rows,...plays],matched,added,renamed,fresh,newer,plays:plays.length}}
+ const prog=progRows(G,(inc.prog||[]).map(r=>r.p?{...r,p:map[r.p],id:(r.kind==='swap'?'sw_'+map[r.p]:map[r.p]+'_'+r.date)}:r));
+ return{rows:[...rows,...plays,...prog],progs:prog.filter(([,r])=>r.kind==='day').length,lib:prog.filter(([,r])=>r.kind==='item'||r.kind==='tpl').length,matched,added,renamed,fresh,newer,plays:plays.length}}
 /* Player days and measurements, moved to pitcher p and combined with what is here. Returns only rows that change. */
 function playerRows(Y,list){const out={};for(const[p,r]of list){const n=r.kind==='meas'?Player.measRow(p,{...r,id:r.mid}):Player.dayRow(p,r),h=out[n.id]||Y[n.id],w=r.kind==='meas'?(h&&h.mod>=n.mod?h:n):Player.merge(h,n);if(w!==h)out[n.id]={...w,id:n.id,p}}return Object.values(out).map(r=>['player',r])}
+/* Library items, templates and planned days. Newest edit wins. Returns only rows that change. */
+function progRows(G,list){const o={};for(const r of list){const h=o[r.id]||G[r.id];if(!h||r.mod>h.mod)o[r.id]=r}return Object.values(o).map(r=>['prog',r])}
 if(typeof module!=='undefined')module.exports={mergePlan,playerRows};

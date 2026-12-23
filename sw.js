@@ -1,7 +1,7 @@
 /* Keeps a copy of the app files so it opens without internet. Never touches team records.
    Change VERSION with every release, or devices keep the old files. */
-const VERSION='1.2.0',PRE='pitcher-mobility-tracker-',CACHE=PRE+VERSION;
-const FILES=['./','index.html','manifest.webmanifest','css/theme.css','css/style.css','js/theme.js','js/logic.js','js/share.js','js/store.js','js/app.js','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',
+const VERSION='1.3.0',PRE='pitcher-mobility-tracker-',CACHE=PRE+VERSION;
+const FILES=['./','index.html','manifest.webmanifest','css/theme.css','css/style.css','js/theme.js','js/logic.js','js/share.js','js/library.js','js/routines.js','js/program.js','js/plan.js','js/store.js','js/app.js','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',
  ...[400,500,600,700].map(w=>`fonts/ibm-plex-sans-latin-${w}-normal.woff2`)];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith(PRE)&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

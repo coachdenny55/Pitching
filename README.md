@@ -63,6 +63,18 @@ Each player logs an arm check, what they threw and their own measurements. The a
 - Players who are under 18, hurt, coming back from surgery or have had a blood clot see no routines until they confirm that an athletic trainer or doctor has cleared them.
 - Load cut-offs and most doses are clinical judgment. Have your athletic trainer review them before a team uses this.
 
+## Programming
+
+The trainer app has two pages for coaches. A coach who only programs can skip the equipment questions.
+
+- **Library:** about 120 arm care, throwing, mound, strength and conditioning items. Change any wording, star or hide items, and add your own with an explanation and a video link. Templates are one day or a run of up to 14 days.
+- **Program:** a week board for the whole staff. Fill it from a template for one pitcher or a group, repeat it, then tap any day to add, remove or swap items. A standing swap for one pitcher applies every time and also changes the app's own routines on that player's phone.
+- **Sending:** the app writes a message that the player pastes into Arm care (**Get a plan from my coach**). It can also be sent as a file, or as one message for the group. The message is compressed, **not locked**, so anyone who has it can read the plan. A changed or cut-off message is refused. Nothing proves who sent it.
+- A plan never overrides the player's arm check. On a Stop there is no plan. If a player throws more than planned, the app shows the routine for the real load instead.
+- A coach's plan and a trainer's plan sit side by side on the phone. If either one leaves an exercise out, it is left out of both.
+- Check-offs come back in the player's file, including the throwing-only one.
+- **Make a library file** gives your items and templates to another coach. It has no pitchers in it. Do not upload it here if you want to keep your material private.
+
 ## Changing the apps
 
 Plain HTML, CSS and JavaScript, with no build step.
@@ -73,10 +85,12 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `js/app.js`: screens and exercise lists
 - `css/theme.css`: **all colors, fonts and corner sizes for both apps.** Change this one file to restyle them.
 - `css/style.css`: layout for both apps
-- `player/js/library.js` and `player/js/routines.js`: exercises, routines and the rules that pick one
+- `js/library.js` and `js/routines.js`: exercises, routines and the rules that pick one
+- `js/program.js`: the rest of the library, ready-made templates, and the plan message. Used by both apps
+- `js/plan.js`: the Program and Library pages
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js` and `node tests/player.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js` and `node tests/program.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

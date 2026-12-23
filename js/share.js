@@ -33,7 +33,7 @@ const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['
  const DONE=['short','full','quick','light','circuit','noeq','medium','recovery','finish','strength'];
  const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[]};if(d.del)return{...o,del:true};
   for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})})}
-  if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;if(d.lite===true)return{...o,lite:true};
+  if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;const pt={};for(const k of Object.keys(d.pt||{}).slice(0,6)){const x=d.pt[k];if(id(k)&&x&&Array.isArray(x.ok))pt[k]={n:int(x.n,60)||0,ok:x.ok.filter(id).slice(0,60)}}if(Object.keys(pt).length)o.pt=pt;if(d.lite===true)return{...o,lite:true};
   if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],10);if(n!==null)c[k]=n}for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
   if(d.hurt===true)o.hurt=true;if([0,1,2,3,4].includes(d.plan))o.plan=d.plan;const f={};for(const k of DONE)if(d.done?.[k])f[k]=1;if(Object.keys(f).length)o.done=f;const n=str(d.note,1000);if(n)o.note=n;return o};
  const oneMeas=m=>{if(!m||!id(m.id)||!day(m.date))return null;const v={};for(const k in m.v||{}){const[a,s]=k.split('_'),b=BY[a];if(b&&!b.calc&&!b.pf&&b.s.includes(s)&&num(m.v[k])&&m.v[k]>=0&&m.v[k]<=b.max)v[k]=m.v[k]}return{id:m.id,date:m.date,by:str(m.by,20),v,mod:t(m.mod),...(m.del?{del:true}:{})}};
@@ -58,7 +58,7 @@ const Team=(()=>{const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex
  const mark=async s=>hex(await crypto.subtle.digest('SHA-256',te.encode(s))).slice(0,8),kid=async pub=>(await mark('key:'+pub));
  const aes=async(priv,pub,salt,use)=>{const bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256),k=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te.encode('pitcher-arm-care v1')},k,{name:'AES-GCM',length:256},false,[use])};
  const pubKey=h=>crypto.subtle.importKey('raw',un('04'+h),C,false,[]);
- return{
+ return{mark,
  async make(){const k=await crypto.subtle.generateKey(C,true,['deriveBits']),pub=hex(await crypto.subtle.exportKey('raw',k.publicKey)).slice(2);return{id:await kid(pub),pub,priv:await crypto.subtle.exportKey('jwk',k.privateKey),made:Date.now()}},
  async code(k,name,scope){const s=`ARM1:${scope==='C'?'C':'T'}:${hex(te.encode(name.slice(0,30)))}:${k.pub}`;return s+':'+await mark(s)},
  /* Finds a code anywhere in pasted text. Returns null when there is none or a character is wrong. */

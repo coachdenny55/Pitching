@@ -13,5 +13,6 @@
 /* cells on the team board */
 --cell-none:light-dark(#b7c9f2,#7d7d95);--cell-ok:light-dark(#1f5fc4,#1c1c26);--cell-ok-t:#fff;--cell-mark:#cfe3ff;--cell-mark-t:#0a2f6e;--cell-re:#ffcf9e;--cell-re-t:#4f2600;--cell-act:#ff9f9f;--cell-act-t:#560808;--cell-stop:#fff;--cell-stop-t:#b81f1f;--cell-stop-l:#e85555;
 /* throwing load: one hue, lightest to heaviest */
---l1:light-dark(#98b3ec,#24436f);--l2:light-dark(#6489e0,#2f6fc4);--l3:light-dark(#1a50c8,#5fa9ff);--l4:light-dark(#0a2360,#c4deff)}
+--l1:light-dark(#98b3ec,#24436f);--l2:light-dark(#6489e0,#2f6fc4);--l3:light-dark(#1a50c8,#5fa9ff);--l4:light-dark(#0a2360,#c4deff);
+--lt1:light-dark(#0a0c14,#fff);--lt2:light-dark(#0a0c14,#fff);--lt3:light-dark(#fff,#06142c);--lt4:light-dark(#fff,#06142c)}
 :root[data-theme=light]{color-scheme:light}
