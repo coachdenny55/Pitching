@@ -83,3 +83,4 @@ button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}
 .pre{white-space:pre-line}
 .dstrip{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px}.dstrip button{flex:none}@media(min-width:861px){.dstrip{flex-wrap:wrap}}.opts>button{margin-top:12px}.pk summary{padding:4px 0}.dstrip i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;border:1px solid var(--line);vertical-align:-1px}.opts .pi:last-of-type{border-bottom:0}
 .pt.next{border-left:4px solid var(--go);padding-left:10px}.tag.nx{background:var(--pri-solid);color:#fff}
+.lk{display:block;font-size:15px;font-weight:600;color:var(--go)}

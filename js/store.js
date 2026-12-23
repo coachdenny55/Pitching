@@ -32,7 +32,7 @@ function mergePlan(P,C,inc,byCode,Y={},G={}){const now=Object.values(P),out={},m
  const rows=Object.values(out).map(p=>['pitchers',p]);let fresh=0,newer=0;
  for(const c of inc.checks){const h=C[c.id],n={...c,p:map[c.p]};if(!h){if(!n.del)fresh++;rows.push(['checks',n])}else if(c.mod>h.mod){newer++;rows.push(['checks',n])}}
  const plays=playerRows(Y,(inc.player||[]).map(r=>[map[r.p],r]));
- const prog=progRows(G,(inc.prog||[]).map(r=>r.p?{...r,p:map[r.p],id:(r.kind==='swap'?'sw_'+map[r.p]:r.kind==='pre'?'pr_'+map[r.p]:map[r.p]+'_'+r.date)}:r));
+ const prog=progRows(G,(inc.prog||[]).map(r=>r.p?{...r,p:map[r.p],id:(r.kind==='swap'?'sw_'+map[r.p]:r.kind==='pre'?'pr_'+map[r.p]:r.kind==='lock'?'lk_'+map[r.p]:map[r.p]+'_'+r.date)}:r));
  return{rows:[...rows,...plays,...prog],progs:prog.filter(([,r])=>r.kind==='day').length,lib:prog.filter(([,r])=>r.kind==='item'||r.kind==='tpl').length,matched,added,renamed,fresh,newer,plays:plays.length}}
 /* Player days and measurements, moved to pitcher p and combined with what is here. Returns only rows that change. */
 function playerRows(Y,list){const out={};for(const[p,r]of list){const n=r.kind==='meas'?Player.measRow(p,{...r,id:r.mid}):Player.dayRow(p,r),h=out[n.id]||Y[n.id],w=r.kind==='meas'?(h&&h.mod>=n.mod?h:n):Player.merge(h,n);if(w!==h)out[n.id]={...w,id:n.id,p}}return Object.values(out).map(r=>['player',r])}
