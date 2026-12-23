@@ -74,6 +74,8 @@ const ITEMS=(()=>{const o={},add=(id,cat,name,how,dose,x={})=>o[id]={id,cat,name
  W('video','oth','Watch video','Look for one thing only, and write it down.','10 min');
  return o})();
 
+/* Pitch Smart, mlb.com/pitch-smart, checked December 2026: the most game pitches allowed for 0, 1, 2 and 3 days of rest. */
+const PSMART={13:['13 to 14',[20,35,50,65]],15:['15 to 16',[30,45,60,75]],17:['17 to 18',[30,45,60,80]],19:['19 to 22',[30,45,60,80]]};
 const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x),str=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'',day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),t=x=>num(x)&&x>0?Math.min(x,Date.now()):1,int=(x,m)=>num(x)&&x>=0&&x<=m?Math.round(x):null,own=Object.hasOwn;
  /* Web addresses only. Anything else is dropped, so a link can never run code. */
  const url=s=>{s=str(s,400);if(!s)return'';if(!/^[a-z][a-z\d+.-]*:/i.test(s))s='https://'+s;try{const u=new URL(s);return u.protocol==='https:'||u.protocol==='http:'?u.href:''}catch{return''}};
