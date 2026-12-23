@@ -1,4 +1,4 @@
-/* On-device storage. Nothing in this app sends data over the network. */
+/* On-device storage. Records never go over the network. */
 const Store=(()=>{
  const NAME='pitcher-mobility-tracker',STORES=['pitchers','checks','meta','player','prog'];let dbp,ch=null,cb=null;
  const open=()=>dbp??=new Promise((ok,no)=>{const r=indexedDB.open(NAME,3);r.onupgradeneeded=()=>{for(const s of STORES)if(!r.result.objectStoreNames.contains(s))r.result.createObjectStore(s,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>{dbp=null;no(r.error)}});
@@ -17,7 +17,7 @@ const Clean=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['_
  const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;const inj={};for(const i in p.inj||{}){const x=p.inj[i];if(!id(i)||!x)continue;inj[i]=x.del?{del:true,mod:t(x.mod)}:{date:day(x.date)?x.date:'2000-01-01',area:one(x.area,INJ)||'Other',days:num(x.days)?x.days:0,note:str(x.note,500),mod:t(x.mod)}}
   return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],inj,mod:t(p.mod),...(p.del?{del:true}:{})}};
  const file=f=>{if(!f||typeof f!=='object')return null;let P=f.pitchers,C=f.checks;if(!P)return null;if(!C&&f.logs)C=Object.values(f.logs).flatMap(l=>Object.entries(l?.s||{}).map(([i,c])=>({...c,id:i,p:l.p})));
-  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);return o};
+  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);o.fetch=typeof f.fetch==='string'&&!linkProblem(f.fetch)?f.fetch:'';return o};
  return{file}})();
 
 /* Combine a file with what is on this device. Newest edit of each record wins. Returns rows to write; writes nothing. */

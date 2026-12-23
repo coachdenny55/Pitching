@@ -1,21 +1,41 @@
-/* A script for the team's own Gmail account. It gathers every locked log into one file in that account's Drive.
-   It only copies locked text, so nothing is readable on the way. The trainer app shows it with a Copy button. */
+/* A script for the team's own Gmail account. It gathers every locked log into one file in that account's Drive
+   and hands the file's locked logs to the Fetch button. It only ever copies locked text, so nothing is readable
+   on the way. The trainer app shows it with a Copy button. */
 const INBOX=String.raw`// Arm care: gathers the players' locked logs into one Drive file.
 // Use it only in the shared team account, never in a personal one.
-// Pick "start" in the menu above and press Run, once.
+// For the Fetch button: Deploy, New deployment, Web app, Execute as Me, Who has access Anyone.
+// Treat the link you get like a password. It only gives out locked logs.
 const FILE = 'Arm care logs.txt';
 const KEEP_DAYS = 90;
 
+// Answers the Fetch button. Sends locked logs and nothing else.
+function doPost(e) {
+  let ask = {}, fresh = false;
+  try { ask = JSON.parse(e.postData.contents) || {}; } catch (x) {}
+  if (ask.app !== 'arm-care-fetch') return ContentService.createTextOutput('');
+  try { if (!ScriptApp.getProjectTriggers().length) hourly(); } catch (x) {}
+  try { fresh = gather(25000); } catch (x) {}
+  const since = Number(ask.since) || 0, send = [];
+  lines(saved()).forEach(l => { if (Number(l[0]) >= since) logs(l[1]).forEach(x => send.push(x)); });
+  return ContentService.createTextOutput(JSON.stringify({ app: 'arm-care-fetch', v: 1, fresh: fresh, logs: send }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+// Only needed if you use the Drive file without the Fetch button. Run it once.
 function start() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   PropertiesService.getScriptProperties().deleteProperty('last');
-  ScriptApp.newTrigger('collect').timeBased().everyHours(1).create();
+  hourly();
   collect();
 }
 
-function collect() {
+function hourly() { ScriptApp.newTrigger('collect').timeBased().everyHours(1).create(); }
+
+function collect() { gather(1000); }
+
+function gather(wait) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
+  if (!lock.tryLock(wait)) return false;
   try {
     const props = PropertiesService.getScriptProperties();
     const now = Date.now(), oldest = now - KEEP_DAYS * 864e5;
@@ -36,10 +56,7 @@ function collect() {
       }));
       if (threads.length < 100) break;
     }
-    const id = props.getProperty('file');
-    let file = null;
-    if (id) { try { file = DriveApp.getFileById(id); if (file.isTrashed()) file = null; } catch (e) {} }
-    const old = file ? file.getBlob().getDataAsString().split('\n').map(l => l.split('\t')).filter(l => l.length === 2) : [];
+    const file = saved(), old = lines(file);
     const seen = new Set(), keep = [];
     old.concat(found).forEach(l => {
       if (Number(l[0]) >= oldest && !seen.has(l[1])) { seen.add(l[1]); keep.push(l[0] + '\t' + l[1]); }
@@ -48,7 +65,17 @@ function collect() {
     if (file) file.setContent(text);
     else props.setProperty('file', DriveApp.createFile(FILE, text, 'text/plain').getId());
     props.setProperty('last', String(now));
+    return true;
   } finally { lock.releaseLock(); }
+}
+
+function saved() {
+  const id = PropertiesService.getScriptProperties().getProperty('file');
+  try { const f = id ? DriveApp.getFileById(id) : null; return f && !f.isTrashed() ? f : null; } catch (e) { return null; }
+}
+
+function lines(file) {
+  return file ? file.getBlob().getDataAsString().split('\n').map(l => l.split('\t')).filter(l => l.length === 2) : [];
 }
 
 function logs(text) {

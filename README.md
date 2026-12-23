@@ -37,7 +37,7 @@ After the first visit it opens without internet. Exercise links need internet.
 
 ## Records, backups and more than one device
 
-- Records sit in the browser's on-device storage (IndexedDB). There is no server, account or tracking. The page's security policy blocks it from sending data.
+- Records sit in the browser's on-device storage (IndexedDB). There is no server, account or tracking. The page's security policy lets it reach only Google's script service, which the optional Fetch button uses. The player app can reach nothing.
 - Deleting the app or clearing browser data erases the records. Make a locked backup weekly.
 - Backups are encrypted with a passphrase (AES-256-GCM, PBKDF2-SHA256, 600,000 rounds). A lost passphrase cannot be recovered.
 - Devices do not sync. Use **Bring in a file** to combine them. The newest edit of each record wins.
@@ -57,7 +57,7 @@ Each player logs an arm check, what they threw and their own measurements. The a
 
 **With a team email.** Put a shared address on the Workload page before you make the team code. Players then tap once, an email opens already filled in, and they tap Send. The log is locked text in the body: the last four weeks, plus anything new. If it would pass 2,000 characters it goes as a file instead. Keep the address out of this repository.
 
-**Without opening the emails.** The Workload page has a script to paste into the team's own Gmail account (script.google.com), once. Every hour it copies the locked logs into one Drive file, `Arm care logs.txt`, and the trainer brings in that file. It is in `js/inbox.js`. You can also paste several emails at once.
+**Without opening the emails.** The Workload page has a script to paste into the team's own Gmail account (script.google.com), once, and publish there as a web app. Paste the link it gives you into the Workload page. **Fetch new logs** then gets every locked log in one tap. Players the device knows go straight in, and new ones wait for a tap. The script gives out locked logs only, but treat the link like a password: it is kept on the device and in locked backups, and must never be in this repository. The script also keeps the last 90 days in one Drive file, `Arm care logs.txt`, for accounts that block web apps. It is in `js/inbox.js`. You can also paste several emails at once.
 
 
 - The team code is a public key. It can lock a file but not open one (ECDH P-256, HKDF-SHA256, AES-256-GCM). The matching key stays on the trainer's device and in its locked backups. **Make a backup after making the code.**
