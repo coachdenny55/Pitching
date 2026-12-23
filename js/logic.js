@@ -4,8 +4,11 @@ const ARM=['shoulder','forearm','strength','sore'],CHAIN=['neck','tspine','hips'
 const TN=['t','n'],BF=['b','f'];
 const SIDE={t:'Throwing',n:'Other',b:'Back leg',f:'Front leg'};
 const M=[
-{k:'sosh',q:1,a:'sore',l:'Shoulder soreness',u:'/10',s:[''],tiers:'wrgf',max:10,how:'Ask for 0 to 10. 0 is none. 5 or more, sharp pain, numbness or tingling means no throwing until the athletic trainer sees them.'},
-{k:'soel',q:1,a:'sore',l:'Elbow soreness',u:'/10',s:[''],tiers:'wrgf',max:10,how:'Same 0 to 10 scale. Ask about the inside of the elbow by name.'},
+{k:'sh5',was:'sosh',q:1,a:'sore',l:'Shoulder soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Ask for 0 to 5. 0 perfect, 1 good, 2 noticeable, 3 see the athletic trainer, 4 no throwing until the trainer clears it, 5 stop. Sharp pain, numbness or tingling is a stop at any number.'},
+{k:'el5',was:'soel',q:1,a:'sore',l:'Elbow soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Same 0 to 5 scale. Ask about the inside of the elbow by name.'},
+// Soreness used to be 0 to 10. Kept so old checks still read right. New checks don't ask for these.
+{k:'sosh',old:1,q:1,a:'sore',l:'Shoulder soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
+{k:'soel',old:1,q:1,a:'sore',l:'Elbow soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
 {k:'pc',q:1,a:'info',l:'Pitches thrown today',u:'',s:[''],tiers:'g',max:250,how:'Game or bullpen pitches. This is saved with the check, not graded.'},
 {k:'er',q:2,a:'shoulder',l:'Shoulder external rotation',u:'°',s:TN,tiers:'wrgf',mdc:8,max:180,how:'On the back, arm out at 90°, elbow bent 90°, shoulder blade held. Let the forearm fall back without the ribs lifting. No goniometer: lay a phone level on the forearm.'},
 {k:'ir',q:2,a:'shoulder',l:'Shoulder internal rotation',u:'°',s:TN,tiers:'wrgf',mdc:6,max:120,how:'Same position. Hold the front of the shoulder down and turn the forearm forward. Stop when the shoulder blade starts to lift.'},
@@ -93,7 +96,8 @@ function analyse(raw){const list=order(raw.filter(c=>!c.del)),F=[],areas={};
  const stale=m=>last(c=>has(c,m))<last(c=>M.some(x=>x.a===m.a&&!x.lo&&!x.pf&&!x.trend&&has(c,x)));
  const up=(a,st,d)=>{const q=areas[a];if(RANK[st]>RANK[q.st])q.st=st;if(!q.date||d>q.date)q.date=d};
  for(const m of M){if(m.a==='info'||m.trend)continue;if(m.lo&&stale(m))continue;
-  if(m.a==='sore'){const c=[...list].reverse().find(c=>num(val(c,m,'')));if(c){const x=val(c,m,''),st=x>=5?'stop':x>=3?'retest':'ok';up('sore',st,c.date);if(st!=='ok')F.push({m,s:'',st,date:c.date,first:c.date,area:'sore',text:`${m.l} was ${x} out of 10${c.type==='g'?' after throwing':''}. `+(st==='stop'?'No throwing until the athletic trainer clears it.':'Warm up longer and ask again. If it is still there, see the athletic trainer before throwing.')})}continue}
+  if(m.a==='sore'){if(m.old)continue;const w=BY[m.was],c=[...list].reverse().find(c=>num(val(c,m,''))||num(val(c,w,'')));if(c){const now=num(val(c,m,'')),x=val(c,now?m:w,''),st=now?x>=4?'stop':x>=2?'retest':'ok':x>=5?'stop':x>=3?'retest':'ok';up('sore',st,c.date);
+   if(st!=='ok')F.push({m:now?m:w,s:'',st,date:c.date,first:c.date,area:'sore',text:`${m.l} was ${x} out of ${now?5:10}${c.type==='g'?' after throwing':''}. `+(st==='stop'?now&&x===5?'Stop for the day. The athletic trainer sees them now.':'No throwing until the athletic trainer clears it.':now&&x===3?'The athletic trainer sees them before they throw.':'Warm up longer and ask again. If it is still there, see the athletic trainer before throwing.')})}continue}
   let moved=false;
   for(const s of m.s){const R=readings(list,m,s).filter(r=>r.type!=='g');if(!R.length)continue;const L=R.at(-1),P=R.at(-2);up(m.a,'ok',L.date);
    if(L.bad){const again=P&&P.bad&&P.bdate===L.bdate,st=again?'act':'retest';let k=R.length-1;while(k>0&&R[k-1].bad&&R[k-1].bdate===L.bdate)k--;moved=true;up(m.a,st,L.date);

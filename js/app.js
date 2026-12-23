@@ -84,7 +84,7 @@ function vTeam(){const L=active();
  <p class="mute"><b>Changed</b> means two checks in a row moved past test error. <b>Retest</b> means one did. <b>Side gap</b> means a difference that studies or screens use as a marker, with no change from baseline. None of these predicts an injury for one pitcher.</p>
  ${pitchers().some(p=>p.off)?`<details><summary>Inactive pitchers</summary>${pitchers().filter(p=>p.off).map(p=>`<button class="link" data-p="${E(p.id)}">${E(p.code)}</button>`).join(' ')}</details>`:''}`}
 function exList(ids,loose){return ids.filter(i=>!(loose&&i==='cross')).map(i=>{const x=EX[i];return`<li><b>${x[0]}.</b> ${x[1]}${x[2]?` <a href="${x[2]}">See it</a>`:''}</li>`}).join('')}
-function planHtml(p,A){if(A.areas.sore.st==='stop')return'<div class="note bad"><b>Hold the prehab plan.</b> The last soreness score was 5 or more. The athletic trainer sees this pitcher first and decides what is safe.</div>';const U=[...new Set([...(p.keep||[]),...A.focus])].filter(a=>EV[a]);
+function planHtml(p,A){if(A.areas.sore.st==='stop')return'<div class="note bad"><b>Hold the prehab plan.</b> The last soreness score means no throwing. The athletic trainer sees this pitcher first and decides what is safe.</div>';const U=[...new Set([...(p.keep||[]),...A.focus])].filter(a=>EV[a]);
  if(!U.length)return'<p>No area stands out. Keep the normal pre-throw and post-throw work.</p>';
  const pick=k=>[...new Set(U.flatMap(a=>EV[a][k]))];
  return`<p>Focus on <b>${U.map(a=>AREAS[a].toLowerCase()).join(' and ')}</b>. Two areas at a time keeps it doable.${A.later.length?` Next in line: ${A.later.map(a=>AREAS[a].toLowerCase()).join(', ')}.`:''}</p>
@@ -118,7 +118,7 @@ function postThrow(list){const g=[...list].reverse().find(c=>c.type==='g');if(!g
  const pc=val(g,BY.pc,'');return{date:g.date,t:(num(pc)?pc+' pitches. ':'')+(out.length?out.join('. ')+'.':'No motion was measured before and after.')+' A drop right after throwing is normal. What matters is whether it comes back.'}}
 function chart(){const v=$('chart');if(!v)return;const i=metric.lastIndexOf('_'),m=BY[metric.slice(0,i)],s=metric.slice(i+1),R=readings(order(checks(pid)),m,s).filter(r=>num(r.x));const W=v.clientWidth||600,H=270,L=44,Rr=16,T=16,Bm=30;
  const bl=[...R].reverse().find(r=>r.b!==null)?.b??R.find(r=>r.base)?.x??null,nd=bl!==null&&m.a!=='sore'?need(m,bl):0;
- let lo=Math.min(...R.map(r=>r.x),bl!==null&&nd?bl-nd:1/0),hi=Math.max(...R.map(r=>r.x),bl!==null&&nd?bl+nd:-1/0);if(hi-lo<4){hi+=2;lo-=2}const pad=(hi-lo)*.1;lo-=pad;hi+=pad;if(m.a==='sore'){lo=0;hi=10}
+ let lo=Math.min(...R.map(r=>r.x),bl!==null&&nd?bl-nd:1/0),hi=Math.max(...R.map(r=>r.x),bl!==null&&nd?bl+nd:-1/0);if(hi-lo<4){hi+=2;lo-=2}const pad=(hi-lo)*.1;lo-=pad;hi+=pad;if(m.a==='sore'){lo=0;hi=m.max}
  const t0=Date.parse(R[0].date),t1=Math.max(Date.parse(R.at(-1).date),t0+864e5),X=d=>L+(Date.parse(d)-t0)/(t1-t0)*(W-L-Rr),Y=y=>T+(hi-y)/(hi-lo)*(H-T-Bm);
  let h='';for(let q=0;q<4;q++){const y=lo+(hi-lo)*q/3;h+=`<line x1="${L}" x2="${W-Rr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${Math.round(y)}</text>`}
  if(bl!==null&&nd)h+=`<rect x="${L}" width="${W-L-Rr}" y="${Y(bl+nd)}" height="${Y(bl-nd)-Y(bl+nd)}" fill="var(--soft)"/><line x1="${L}" x2="${W-Rr}" y1="${Y(bl)}" y2="${Y(bl)}" stroke="var(--mute)" stroke-dasharray="5 5"/>`;
@@ -130,11 +130,11 @@ const ro=new ResizeObserver(()=>{if(view==='p'&&$('chart'))chart()});ro.observe(
 /* ---------- from the players' phones ---------- */
 const daysOf=id=>Object.values(Y).filter(r=>r.p===id&&r.kind==='day'&&!r.del).sort((a,b)=>a.date<b.date?-1:1),measOf=id=>Object.values(Y).filter(r=>r.p===id&&r.kind==='meas'&&!r.del).sort((a,b)=>a.date<b.date?-1:1);
 const lastCheck=L=>[...L].reverse().find(d=>gradeOf(d));
-function armAlerts(){const A=active().map(p=>[p,lastCheck(daysOf(p.id))]).filter(([,d])=>d&&['stop','emer'].includes(gradeOf(d))&&days(d.date,today())<=7);return A.length?`<div class="note bad"><b>Stop on their own arm check.</b><ul>${A.map(([p,d])=>`<li><button class="link" data-p="${E(p.id)}">${E(p.code)}</button> ${nice(d.date)}: ${said(d)}</li>`).join('')}</ul></div>`:''}
+function armAlerts(){const A=active().map(p=>[p,lastCheck(daysOf(p.id))]).filter(([,d])=>d&&(['hold','stop','emer'].includes(gradeOf(d))||armTop(d)>2)&&days(d.date,today())<=7);return A.length?`<div class="note bad"><b>Stop, no throwing or see the trainer, on their own arm check.</b><ul>${A.map(([p,d])=>`<li><button class="link" data-p="${E(p.id)}">${E(p.code)}</button> ${nice(d.date)}: ${said(d)}${d.clr?'. Says the trainer cleared them':''}</li>`).join('')}</ul></div>`:''}
 /* What players score on their own body check. It says where to look, not what is wrong. */
 function bodyAlerts(){const A=active().map(p=>[p,bodyRepeat(daysOf(p.id),today())]).filter(([,x])=>x.length).sort((a,b)=>b[1][0].top-a[1][0].top);return A.length?`<div class="note ${A[0][1][0].top>3?'bad':'warn'}"><b>From their own body check.</b><ul>${A.map(([p,x])=>`<li><button class="link" data-p="${E(p.id)}">${E(p.code)}</button> ${x.map(bodySay).join('; ')}</li>`).join('')}</ul><p class="mute">0 to 5. 3 is see the trainer, 4 is no throwing, 5 is stop.</p></div>`:''}
 const bodySay=x=>spotName(x.k,x.side)+' '+[x.top?`<b>${x.top} of 5</b> on ${nice(x.on)}`:'',x.days>=3?`2 or higher on ${x.days} of the last ${x.of} body checks`:''].filter(Boolean).join(', ');
-const said=d=>[d.chk?.sh!==undefined?`shoulder ${d.chk.sh}/10`:'',d.chk?.el!==undefined?`elbow ${d.chk.el}/10`:'',...signs(d).map(x=>x.toLowerCase())].filter(Boolean).join(', ');
+const said=d=>[d.chk?.sh!==undefined?`shoulder ${d.chk.sh} of ${d.chk.v5?5:10}`:'',d.chk?.el!==undefined?`elbow ${d.chk.el} of ${d.chk.v5?5:10}`:'',...signs(d).map(x=>x.toLowerCase())].filter(Boolean).join(', ');
 const gtag=d=>{const g=d&&gradeOf(d);return g?`<span class="tag ${GRADE[g][1]}">${GRADE[g][0]}</span>`:''};
 function fromPlayer(id){const L=daysOf(id),Q=measOf(id);if(!L.length&&!Q.length)return'';const e=today(),a=totals(L,e,7),b=totals(L,e,28),PM=M.filter(m=>!m.calc&&!m.pf&&Q.some(q=>m.s.some(s=>num(q.v[m.k+'_'+s]))));
  return`<h2>From the pitcher's phone</h2><p>Last 7 days: <b>${a.throws}</b> throws, <b>${a.pitches}</b> of them pitches. Last 28 days: <b>${b.throws}</b> and <b>${b.pitches}</b>.</p>${loadChart(L,e,28,Math.min(900,Math.max(320,innerWidth-32)))}
@@ -173,13 +173,13 @@ async function takePlayers(){const rows={},made={},moves=[];let n=0;const taken=
   else{const p=rows[id]||P[id];if(p.id!==w.id&&!(p.alias||[]).includes(w.id))rows[id]={...p,alias:[...(p.alias||[]),w.id],mod:Date.now()}}
   for(const d of f.data.days)moves.push([id,{...d,kind:'day'}]);for(const m of f.data.meas)moves.push([id,{...m,kind:'meas',mid:m.id}]);n++}
  const plays=playerRows(Y,moves);await write([...Object.values(rows).map(p=>['pitchers',p]),...plays]);after();return[n,plays.length]}
-function wcsv(){const rows=[['Pitcher','Date','Load','Throws','Pitches','Shoulder soreness','Elbow soreness','Arm check','Signs','Body check']];for(const p of pitchers())for(const d of daysOf(p.id)){const l=loadOf(d),g=gradeOf(d);rows.push([p.code,d.date,l===null?'':LOADS[l],throwsOf(d),pitchesOf(d),d.chk?.sh??'',d.chk?.el??'',g?GRADE[g][0]:'',signs(d).join('; '),bodyTxt(d)])}return toCsv(rows)}
+function wcsv(){const rows=[['Pitcher','Date','Load','Throws','Pitches','Shoulder soreness','Elbow soreness','Arm check','Signs','Body check','Soreness out of']];for(const p of pitchers())for(const d of daysOf(p.id)){const l=loadOf(d),g=gradeOf(d);rows.push([p.code,d.date,l===null?'':LOADS[l],throwsOf(d),pitchesOf(d),d.chk?.sh??'',d.chk?.el??'',g?GRADE[g][0]:'',signs(d).join('; '),bodyTxt(d),d.chk?.sh===undefined&&d.chk?.el===undefined?'':d.chk.v5?5:10])}return toCsv(rows)}
 function sampleDays(){const o={},e=today(),T=(p,n,x)=>{const d=Player.dayRow(p,{date:addDays(e,-n),mod:1,thr:[],...x});o[d.id]=d};
- [['s1',[24,17,10,3],70],['s2',[22,18,15,11,8,4,1],19],['s3',[26,19,12,5],82],['s6',[20,13,6],45]].forEach(([p,g,n],j)=>{for(let i=27;i>=0;i--){const k=g.includes(i);T(p,i,k?{thr:[{k:'game',n:n+(i%5)*3},{k:'catch',n:40,e:2}],chk:{sh:1,el:0}}:(i+j)%4===0?{rest:true,chk:{sh:g.includes(i+1)?3:0,el:0}}:{thr:[{k:'catch',n:35+(i*7+j*5)%25,e:(i+j)%3===0?2:1}],chk:{sh:g.includes(i+1)?2:1,el:0}})}});
- T('s6',0,{rest:true,chk:{sh:2,el:5,elb:true}});return o}
+ [['s1',[24,17,10,3],70],['s2',[22,18,15,11,8,4,1],19],['s3',[26,19,12,5],82],['s6',[20,13,6],45]].forEach(([p,g,n],j)=>{for(let i=27;i>=0;i--){const k=g.includes(i);T(p,i,k?{thr:[{k:'game',n:n+(i%5)*3},{k:'catch',n:40,e:2}],chk:{sh:1,el:0,v5:true}}:(i+j)%4===0?{rest:true,chk:{sh:g.includes(i+1)?2:0,el:0,v5:true}}:{thr:[{k:'catch',n:35+(i*7+j*5)%25,e:(i+j)%3===0?2:1}],chk:{sh:g.includes(i+1)?1:0,el:0,v5:true}})}});
+ T('s6',0,{rest:true,chk:{sh:1,el:4,elb:true,v5:true}});return o}
 /* ---------- check form ---------- */
 function newForm(type,p){return{id:uid(),p:p||active()[0]?.id||'',type:type||mem.get('type')||'f',date:today(),phase:mem.get('phase')||'',by:mem.get('by')||'',note:'',base:null,v:{}}}
-const mlist=t=>{const L=tests(t,kit());return form?.old?M.filter(m=>L.includes(m)||m.tiers.includes(t)&&m.s.some(s=>form.v[s?m.k+'_'+s:m.k]!=null)):L};
+const mlist=t=>{const L=tests(t,kit());return form?.old?M.filter(m=>L.includes(m)||(m.old||m.tiers.includes(t))&&m.s.some(s=>form.v[s?m.k+'_'+s:m.k]!=null)):L};
 const isBase=()=>form.base!==null?form.base:form.type==='f'&&!checks(form.p).some(c=>c.base&&c.id!==form.id);
 function vCheck(){if(!active().length)return'<h2>Add a pitcher first</h2><button class="pri" data-a="add">Add a pitcher</button>';
  form??=newForm();if(!P[form.p]||P[form.p].del)form.p=active()[0].id;let area='';
@@ -197,7 +197,7 @@ function vCheck(){if(!active().length)return'<h2>Add a pitcher first</h2><button
  <div class="save row"><button class="pri" data-a="save">Save</button>${ex?'':'<button data-a="savenext">Save and go to next pitcher</button>'}<span class="mute" id="count"></span></div>`}
 function live(){if(!form)return;const list=order([...checks(form.p).filter(c=>c.id!==form.id),{...form,ts:form.ts||Date.now(),base:false}]),i=list.findIndex(c=>c.id===form.id);
  for(const m of mlist(form.type)){if(m.pf)continue;for(const s of m.s){const k=s?m.k+'_'+s:m.k,el=$('n-'+k);if(!el)continue;const x=form.v[k];let t='',w=false;
-  if(num(x)){if(x<0||x>m.max){t=`Check this. Expected 0 to ${m.max}.`;w=true}else if(m.a==='sore'){w=x>=5;t=w?'No throwing. See the trainer.':x>=3?'Warm up, ask again':''}else if(m.mdc||m.pct){const bs=baseFor(list,i,m,s);if(bs){const b=val(bs,m,s),l=loss(m,b,x);w=l>=need(m,b);t=w?(form.type==='g'?`${r1(l)}${m.u} worse than baseline`:`Baseline ${r1(b)}. Measure again.`):`Baseline ${r1(b)}`}}}
+  if(num(x)){if(x<0||x>m.max){t=`Check this. Expected 0 to ${m.max}.`;w=true}else if(m.a==='sore'){w=x>=(m.old?5:4);t=w?m.old||x===4?'No throwing until the trainer clears it.':'Stop. See the trainer now.':m.old?x>=3?'Warm up, ask again':'':x===3?'See the trainer before throwing':x===2?'Warm up, ask again':''}else if(m.mdc||m.pct){const bs=baseFor(list,i,m,s);if(bs){const b=val(bs,m,s),l=loss(m,b,x);w=l>=need(m,b);t=w?(form.type==='g'?`${r1(l)}${m.u} worse than baseline`:`Baseline ${r1(b)}. Measure again.`):`Baseline ${r1(b)}`}}}
   el.textContent=t;el.className='now'+(w?' w':'')}}
  const n=Object.values(form.v).filter(x=>x!==null&&x!==undefined).length;if($('count'))$('count').textContent=n?n+' entered':''}
 function parse(s){s=s.trim().replace(',','.');if(!s)return null;const x=Number(s);return isFinite(x)?x:NaN}
@@ -250,17 +250,17 @@ function csv(){const rows=[['Pitcher','Throws','Date','Check','Time of year','Ba
  return toCsv(rows)}
 /* ---------- made-up sample ---------- */
 function sample(){const p={},l={},D=n=>{const d=new Date;d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
- const B={er_t:118,er_n:107,ir_t:44,ir_n:56,fl_t:174,fl_n:176,had_t:18,had_n:24,ee_t:3,ee_n:0,pro_t:84,pro_n:86,sup_t:92,sup_n:94,nr_t:76,nr_n:78,ts_t:54,ts_n:52,hi_b:34,hi_f:36,he_b:38,he_f:36,hx_b:'p',hx_f:'p',kw_b:11,kw_f:11.5,dr_b:'p',dr_f:'p',se_t:38,se_n:37,si_t:46,si_n:44,sc_t:30,sc_n:30,ha_b:52,ha_f:50,hs_b:88,hs_f:85,ks_b:110,ks_f:114,ff_p:33,ff_s:31,grip_t:118,grip_n:110,sosh:0,soel:0};
- const W=['er_t','er_n','ir_t','ir_n','fl_t','fl_n','nr_t','nr_n','ts_t','ts_n','hi_b','hi_f','kw_b','kw_f','se_t','se_n','sosh','soel'];
+ const B={er_t:118,er_n:107,ir_t:44,ir_n:56,fl_t:174,fl_n:176,had_t:18,had_n:24,ee_t:3,ee_n:0,pro_t:84,pro_n:86,sup_t:92,sup_n:94,nr_t:76,nr_n:78,ts_t:54,ts_n:52,hi_b:34,hi_f:36,he_b:38,he_f:36,hx_b:'p',hx_f:'p',kw_b:11,kw_f:11.5,dr_b:'p',dr_f:'p',se_t:38,se_n:37,si_t:46,si_n:44,sc_t:30,sc_n:30,ha_b:52,ha_f:50,hs_b:88,hs_f:85,ks_b:110,ks_f:114,ff_p:33,ff_s:31,grip_t:118,grip_n:110,sh5:0,el5:0};
+ const W=['er_t','er_n','ir_t','ir_n','fl_t','fl_n','nr_t','nr_n','ts_t','ts_n','hi_b','hi_f','kw_b','kw_f','se_t','se_n','sh5','el5'];
  const mk=(id,code,hand,extra,off,drift)=>{p[id]={id,code,hand,...extra};const s={};const bv={...B,...off};s[id+0]={p:id,type:'f',date:D(84),phase:'Fall start',base:true,by:'AT',note:'',v:bv,ts:1};
   [63,49,35,28,21,14,7,1].forEach((d,i)=>{const v={};for(const k of W){const jit=/^(so|kw)/.test(k)?0:((i*7+k.length*3+k.charCodeAt(0)+id.charCodeAt(1))%5)-2;v[k]=bv[k]+jit+(drift[k]?.[i]||0)}s[id+(i+1)]={p:id,type:'w',date:D(d),phase:'Winter lifting',by:'AT',note:'',v,ts:i+2}});l[id]={id,p:id,s}};
- mk('s1','P01','R',{role:'Starter',bias:'pro',leg:'hip'},{}, {hi_b:[0,0,-6,-10,-12,-12,-13,-12],ir_t:[0,0,0,0,-3,-9,-10,-11],sosh:[0,0,0,0,1,2,2,3]});
+ mk('s1','P01','R',{role:'Starter',bias:'pro',leg:'hip'},{}, {hi_b:[0,0,-6,-10,-12,-12,-13,-12],ir_t:[0,0,0,0,-3,-9,-10,-11],sh5:[0,0,0,0,1,1,1,2]});
  mk('s2','P02','L',{role:'Reliever',bias:'sup',leg:'knee'},{kw_b:8,kw_f:11.5},{});
  mk('s3','P03','R',{role:'Starter'},{fl_t:164},{fl_t:[0,0,0,0,0,0,0,-11]});
  mk('s4','P04','R',{role:'Reliever',bias:'neu'},{},{});
  mk('s5','P05','L',{role:'Starter',loose:true},{er_t:128,er_n:117},{se_t:[0,0,0,0,-2,-5,-8,-9]});
- mk('s6','P06','R',{role:'Two-way'},{},{soel:[0,0,0,0,0,1,2,5]});
- l.s1.s.g={p:'s1',type:'g',date:D(4),phase:'Winter lifting',by:'AT',note:'Bullpen',v:{pc:35,ir_t:28,er_t:117,fl_t:170,ee_t:6,sosh:3,soel:1},ts:20};const c={};for(const L of Object.values(l))for(const[i,x]of Object.entries(L.s))c[L.p+'-'+i]={...x,id:L.p+'-'+i,mod:x.ts};for(const x of Object.values(p))x.mod=1;return[p,c]}
+ mk('s6','P06','R',{role:'Two-way'},{},{el5:[0,0,0,0,0,1,1,4]});
+ l.s1.s.g={p:'s1',type:'g',date:D(4),phase:'Winter lifting',by:'AT',note:'Bullpen',v:{pc:35,ir_t:28,er_t:117,fl_t:170,ee_t:6,sh5:2,el5:1},ts:20};const c={};for(const L of Object.values(l))for(const[i,x]of Object.entries(L.s))c[L.p+'-'+i]={...x,id:L.p+'-'+i,mod:x.ts};for(const x of Object.values(p))x.mod=1;return[p,c]}
 /* ---------- from the screen into the plan ---------- */
 /* Prehab ids above, matched to the programming library. */
 const XL={ball:'ball-back-of-the-shoulder',six:'six-move-tubing-and-six-stretch-series',cross:'cross-body-stretch',lat:'foam-roll-lat',slow:'slow-return-external-rotation',wall:'back-to-wall-arm-raise',wristL:'w_wrist',curl:'finger-curls-and-hammer-pronation',squeeze:'ball-squeeze-and-band-turn-down',wrist:'band-wrist-set-and-reverse-wrist-set',neck:'neck-reset',open:'open-book',thread:'thread-the-needle',bench:'bench-upper-back-stretch',roll:'foam-roll-upper-back',rlunge:'reverse-lunge-row-and-turn',flow:'9090-hips-and-flow',cossack:'cossack-squat',partner:'partner-hip-internal-rotation',pigeon:'pigeon',kwmob:'w_kwmob',calf:'w_calfst',goblet:'goblet-squat',calfr:'w_calf',reach:'w_reach',sldl:'w_sldl',stepd:'w_stepd',split:'w_split',side:'w_sidelift',bander:'rotation-holds',sider:'side-lying-external-rotation',prone:'prone-y-raise'};

@@ -10,10 +10,13 @@ function loadGuess(d){const T=d.thr||[];if(!T.length)return d.rest?0:null;const 
 const loadOf=d=>typeof d.load==='number'?d.load:loadGuess(d);
 const sum=(d,f)=>(d.thr||[]).filter(f).reduce((a,t)=>a+(t.n||0),0);
 const throwsOf=d=>sum(d,()=>true),pitchesOf=d=>sum(d,t=>KINDS[t.k]?.[2]);
-/* Arm check: go, check, ease, stop, emer. null = not done. */
-function gradeOf(d){const c=d.chk;if(c?.emer)return'emer';if(d.hurt)return'stop';if(!c)return null;const s=Math.max(c.sh||0,c.el||0);if(s>=5||c.sharp||c.elb||c.numb)return'stop';
- const n=(s>=3)+!!c.heavy+!!c.weak;return n>1?'ease':n?'check':'go'}
-const GRADE={go:['Go','ok'],check:['Check','retest'],ease:['Ease off','retest'],stop:['Stop','stop'],emer:['Emergency','stop']};
+/* The highest shoulder or elbow score, on the 0 to 5 scale: 2 noticeable, 3 see the trainer, 4 no throwing until cleared, 5 stop.
+   Days logged before the change have no v5 mark. They were 0 to 10, where 3 and 4 asked for a longer warm-up and 5 was already a stop. */
+const armTop=d=>{const c=d.chk||{},s=Math.max(c.sh||0,c.el||0);return c.v5?s:s>=5?5:s>=3?2:0},armTxt=d=>{const c=d.chk||{};return c.sh===undefined&&c.el===undefined?'':`${c.sh??'-'} / ${c.el??'-'}${c.v5?'':' of 10'}`};
+/* Arm check: go, check, ease, hold, stop, emer. null = not done. */
+function gradeOf(d){const c=d.chk;if(c?.emer)return'emer';if(d.hurt)return'stop';if(!c)return null;const s=armTop(d);if(s===5||c.sharp||c.elb||c.numb)return'stop';if(s===4&&!d.clr)return'hold';
+ const n=(s===2)+!!c.heavy+!!c.weak;return s>2||n>1?'ease':n?'check':'go'}
+const GRADE={go:['Go','ok'],check:['Check','retest'],ease:['Ease off','retest'],hold:['No throwing','stop'],stop:['Stop','stop'],emer:['Emergency','stop']};
 const SIGNS={heavy:'Heavy or tight arm',weak:'Shoulder strength down 10% or more',sharp:'Sharp pain',elb:'Elbow pain',numb:'Numbness or tingling',emer:'Swollen, blue or blotchy arm, or short of breath'};
 /* The rest of the body, scored by feel, 0 to 5. The head coach set 0, 1, 3 and 5. What 2 and 4 do is our suggestion. Never mixed with a trainer's screen.
    area: [name, moves when it is tight, moves when it is sore]. Tight gets motion. Sore gets light movement or light work, because a Cochrane review found stretching does next to nothing for soreness and a small trial found light band work eases it for a while. The matches are our judgment.
@@ -23,7 +26,7 @@ const SPOTS={fore:['Forearm',['band-wrist-set-and-reverse-wrist-set','w_fsmash',
 const moveFor=(list,date,k,t)=>{const d=list.filter(d=>!d.del&&d.date<date&&d.date>=addDays(date,-21)&&d.body?.[k]?.[3]===t).sort((a,b)=>a.date<b.date?1:-1)[0];return d?((d.body[k][4]||0)+1)%SPOTS[k][t==='t'?1:2].length:0};
 const spotName=(k,s)=>SPOTS[k][0].toLowerCase()+(s?` (${LRB[s]})`:''),bodyTxt=d=>d.body?Object.entries(d.body).map(([k,[s,f,a,t]])=>spotName(k,s)+' '+f+(a===undefined?'':`, ${a} after stretching`)+(t?t==='t'?', tight':', sore':'')).join('; ')+(Object.keys(d.body).length?d.clr?'. Says the trainer cleared them':'':'all good'):'';
 /* The highest score that stands today, and what it stops: 5 the whole day, 4 throwing until a trainer clears it. */
-const bodyTop=d=>Math.max(0,...Object.values(d.body||{}).map(x=>x[2]??x[1])),bodyHold=d=>{const t=bodyTop(d);return t===5?'stop':t===4&&!d.clr?'throw':''};
+const bodyTop=d=>Math.max(0,...Object.values(d.body||{}).map(x=>x[2]??x[1])),dayHold=d=>{const t=bodyTop(d);return t===5?'stop':gradeOf(d)==='hold'||t===4&&!d.clr?'throw':''};
 /* Areas scored 2 or more on 3 of a player's last 7 body checks (none older than 3 weeks), and any 3 or higher from the last 7 days, highest first. */
 const bodyRepeat=(list,end)=>{const n={},L=list.filter(d=>!d.del&&d.body&&d.date<=end&&d.date>addDays(end,-21)).sort((a,b)=>a.date<b.date?-1:1).slice(-7);for(const d of L)for(const k in d.body){const[s,f,a]=d.body[k],v=Math.max(f,a??0);if(v<2)continue;const x=n[k]??={k,days:0,of:L.length,top:0,on:'',sides:new Set};x.days++;if(s)x.sides.add(s);if(v>=3&&v>=x.top&&d.date>addDays(end,-7)){x.top=v;x.on=d.date}}return Object.values(n).filter(x=>x.days>=3||x.top).map(x=>({...x,side:x.sides.size===1?[...x.sides][0]:x.sides.size?'B':''})).sort((a,b)=>b.top-a.top||b.days-a.days)};
 const signs=d=>[...Object.keys(SIGNS).filter(k=>d.chk?.[k]).map(k=>SIGNS[k]),...(d.hurt?['Hurt while throwing']:[])];
@@ -45,8 +48,9 @@ const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['
  const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[]};if(d.del)return{...o,del:true};
   for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})})}
   if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;const pt={};for(const k of Object.keys(d.pt||{}).slice(0,6)){const x=d.pt[k];if(id(k)&&x&&Array.isArray(x.ok)){pt[k]={n:int(x.n,60)||0,ok:x.ok.filter(id).slice(0,60)};const p={};for(const u of Object.keys(x.p||{}).slice(0,60))if(id(u)&&id(x.p[u]))p[u]=x.p[u];if(Object.keys(p).length)pt[k].p=p}}if(Object.keys(pt).length)o.pt=pt;if(d.lite===true)return{...o,lite:true};
-  if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],10);if(n!==null)c[k]=n}for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
-  if(d.body&&typeof d.body==='object'){o.body={};for(const k in SPOTS){const x=Object.hasOwn(d.body,k)&&d.body[k];if(Array.isArray(x)&&[1,2,3,4,5].includes(x[1]))o.body[k]=[Object.hasOwn(LRB,x[0])?x[0]:'',x[1],...(x[1]===2&&[0,1,2,3,4,5].includes(x[2])?[x[2],...(x[2]===2&&(x[3]==='t'||x[3]==='s')?[x[3],int(x[4],SPOTS[k][x[3]==='t'?1:2].length-1)||0]:[])]:[])]}if(d.clr===true&&bodyTop(o)===4)o.clr=true}
+  if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],d.chk.v5===true?5:10);if(n!==null)c[k]=n}if(d.chk.v5===true&&(c.sh!==undefined||c.el!==undefined))c.v5=true;for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
+  if(d.body&&typeof d.body==='object'){o.body={};for(const k in SPOTS){const x=Object.hasOwn(d.body,k)&&d.body[k];if(Array.isArray(x)&&[1,2,3,4,5].includes(x[1]))o.body[k]=[Object.hasOwn(LRB,x[0])?x[0]:'',x[1],...(x[1]===2&&[0,1,2,3,4,5].includes(x[2])?[x[2],...(x[2]===2&&(x[3]==='t'||x[3]==='s')?[x[3],int(x[4],SPOTS[k][x[3]==='t'?1:2].length-1)||0]:[])]:[])]}}
+  if(d.clr===true&&(bodyTop(o)===4||o.chk?.v5&&armTop(o)===4))o.clr=true;
   if(d.hurt===true)o.hurt=true;if([0,1,2,3,4].includes(d.plan))o.plan=d.plan;const f={};for(const k of DONE)if(d.done?.[k])f[k]=1;if(Object.keys(f).length)o.done=f;const n=str(d.note,1000);if(n)o.note=n;return o};
  const oneMeas=m=>{if(!m||!id(m.id)||!day(m.date))return null;const v={};for(const k in m.v||{}){const[a,s]=k.split('_'),b=BY[a];if(b&&!b.calc&&!b.pf&&b.s.includes(s)&&num(m.v[k])&&m.v[k]>=0&&m.v[k]<=b.max)v[k]=m.v[k]}return{id:m.id,date:m.date,by:str(m.by,20),v,mod:t(m.mod),...(m.del?{del:true}:{})}};
  const who=p=>p&&id(p.id)&&str(p.code,20).trim()?{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60).trim(),hand:p.hand==='L'?'L':'R',loose:p.loose===true}:null;

@@ -53,7 +53,7 @@ header{padding-top:max(18px,env(safe-area-inset-top))}.in{padding-left:max(16px,
 svg.loads{height:auto;max-width:900px}.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
 .num td:not(:first-child),.num th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .step{font-size:16px;letter-spacing:1.2px;text-transform:uppercase;margin:0 0 6px}.player main section{padding:16px;border:1.5px solid var(--line);border-radius:var(--r-lg);margin:14px 0;background:light-dark(#fff,rgba(255,255,255,.025))}.player main{max-width:760px}.player header .in{max-width:760px}
-.q{font-weight:600;margin:12px 0 6px}.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}.scale button{padding:0;min-width:0}
+.q{font-weight:600;margin:12px 0 6px}.scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.scale button{padding:0;min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips button{font-weight:500}
 .addrow input{width:90px}.addrow{margin:10px 0}.tight{gap:0 12px;margin-top:10px}
 .rc{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--card);color:var(--card-t);border:1.5px solid var(--card-l);border-radius:var(--r-lg);padding:14px;margin:10px 0}.rc>div{flex:1}.rc b{font:700 16px var(--head);letter-spacing:.8px;text-transform:uppercase;display:block}.rc small{display:block;color:var(--card-m)}.rc button{flex:none;background:var(--card-b);color:var(--card-bt);border-color:var(--card-l)}[data-theme=light] .rc button.pri{background:#fff;color:#0044aa}

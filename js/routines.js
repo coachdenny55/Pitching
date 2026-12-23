@@ -52,7 +52,7 @@ strength:{n:'Strength Block',t:'Its own work, not recovery',i:'Do the No-Equipme
    D: days by date. prof: {next: date | 'none' | '', last0, season}. Returns {stop, list:[{r, rounds, why, opt}], notes:[]}. */
 function advise(D,prof,date){
  const d=D[date]||{},g=gradeOf(d),L=loadOf(d),out={stop:false,list:[],notes:[]},add=(r,why,x)=>out.list.push({r,why,...x}),note=t=>out.notes.push(t);
- if(g==='stop'||g==='emer'){out.stop=true;return out}if(L===null)return out;
+ if(g==='hold'||g==='stop'||g==='emer'){out.stop=true;return out}if(L===null)return out;
  const past=Object.values(D).filter(x=>!x.del&&x.date<date),ago=f=>{const p=past.filter(f).map(x=>days(x.date,date));return p.length?Math.min(...p):Infinity};
  const today=isOuting(d),lastOut=Math.min(ago(isOuting),prof.last0&&prof.last0<date?days(prof.last0,date):Infinity);
  const next=prof.next==='none'?Infinity:prof.next&&prof.next>date?days(date,prof.next):null,near=next!==null&&next<=2;
