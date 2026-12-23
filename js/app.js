@@ -105,7 +105,7 @@ function vPitcher(){const p=P[pid];if(!p)return'<p style="margin-top:24px">That 
  ${A.chain?`<div class="note warn"><b>Order of change.</b> ${AREAS[A.chain.l.area]} moved first (${nice(A.chain.l.first)}), then ${AREAS[A.chain.a.area].toLowerCase()} ${A.chain.d} days later. That order fits overcompensation. It does not prove it, so treat both.</div>`:''}
  ${recentLeg?`<div class="note"><b>Past ${E(recentLeg[1].area.toLowerCase())} injury.</b> Pros with a leg or trunk injury had about 2.6 times the hazard of a later arm injury. Ease the throwing build-up.</div>`:''}
  ${prepost?`<h3>Last throwing day, ${nice(prepost.date)}</h3><p>${E(prepost.t)}</p>`:''}</section>
- <section><h2>Prehab focus</h2>${planHtml(p,A)}</section></div>
+ <section><h2>Prehab focus</h2>${Plan.pending(pid)?`<div class="note row"><span style="flex:1 1 200px">${Plan.pending(pid)}</span><button class="pri" data-x="screen|${E(pid)}">See it in the plan</button></div>`:''}${planHtml(p,A)}</section></div>
  ${fromPlayer(pid)}
  ${opt.length?`<h2>Trend</h2><label for="metric">Measure</label><select id="metric" style="max-width:460px">${opt.map(([k,l])=>`<option value="${k}" ${k===metric?'selected':''}>${l}</option>`).join('')}</select><svg id="chart" role="img" aria-label="Trend for the chosen measure"></svg><p class="mute" id="cap"></p>`:''}
  <h2>Checks</h2>${A.list.length?`<table class="t"><thead><tr><th>Date</th><th>Check</th><th>Phase</th><th></th></tr></thead><tbody>${[...A.list].reverse().slice(0,open.all?999:12).map(c=>`<tr><td>${nice(c.date)}</td><td>${TYPES[c.type]?.[0]||''}${c.base?' <span class="tag">Baseline</span>':''}${c.note?`<br><small>${E(c.note)}</small>`:''}</td><td>${E(c.phase||'')}</td><td><button data-open="${E(c.id)}">Open</button></td></tr>`).join('')}</tbody></table>${A.list.length>12&&!open.all?'<button data-a="all" style="margin-top:10px">Show all checks</button>':''}`:'<p class="mute">Nothing yet.</p>'}
@@ -248,8 +248,20 @@ function sample(){const p={},l={},D=n=>{const d=new Date;d.setDate(d.getDate()-n
  mk('s5','P05','L',{role:'Starter',loose:true},{er_t:128,er_n:117},{se_t:[0,0,0,0,-2,-5,-8,-9]});
  mk('s6','P06','R',{role:'Two-way'},{},{soel:[0,0,0,0,0,1,2,5]});
  l.s1.s.g={p:'s1',type:'g',date:D(4),phase:'Winter lifting',by:'AT',note:'Bullpen',v:{pc:35,ir_t:28,er_t:117,fl_t:170,ee_t:6,sosh:3,soel:1},ts:20};const c={};for(const L of Object.values(l))for(const[i,x]of Object.entries(L.s))c[L.p+'-'+i]={...x,id:L.p+'-'+i,mod:x.ts};for(const x of Object.values(p))x.mod=1;return[p,c]}
+/* ---------- from the screen into the plan ---------- */
+/* Prehab ids above, matched to the programming library. */
+const XL={ball:'ball-back-of-the-shoulder',six:'six-move-tubing-and-six-stretch-series',cross:'cross-body-stretch',lat:'foam-roll-lat',slow:'slow-return-external-rotation',wall:'back-to-wall-arm-raise',wristL:'w_wrist',curl:'finger-curls-and-hammer-pronation',squeeze:'ball-squeeze-and-band-turn-down',wrist:'band-wrist-set-and-reverse-wrist-set',neck:'neck-reset',open:'open-book',thread:'thread-the-needle',bench:'bench-upper-back-stretch',roll:'foam-roll-upper-back',rlunge:'reverse-lunge-row-and-turn',flow:'9090-hips-and-flow',cossack:'cossack-squat',partner:'partner-hip-internal-rotation',pigeon:'pigeon',kwmob:'w_kwmob',calf:'w_calfst',goblet:'goblet-squat',calfr:'w_calf',reach:'w_reach',sldl:'w_sldl',stepd:'w_stepd',split:'w_split',side:'w_sidelift',bander:'rotation-holds',sider:'side-lying-external-rotation',prone:'prone-y-raise'};
+/* Weak spots worth programming: two checks in a row (act), a large side gap (mark), or an area staff always keep.
+   One low reading gives a single light exercise and a retest. Soreness, a lost straight elbow or a drop of twice the usual limit goes to the trainer instead. */
+function screenFor(id){const p=P[id];if(!p)return null;const A=analyse(checks(id)),keep=(p.keep||[]).filter(a=>EV[a]);if(!A.list.length&&!keep.length)return null;
+ const seen=[...keep],hit=[];sore=A.areas.sore.st==='retest',see=[];const big=f=>{if(f.m.k==='ee')return true;if(f.m.pf)return false;const r=readings(A.list,f.m,f.s).filter(r=>r.type!=='g').at(-1);return r.l>=2*need(f.m,r.b)};
+ for(const f of A.F)if(['act','retest'].includes(f.st)&&f.area!=='sore'&&big(f))see.push(f.m.k==='ee'?'New loss of elbow straightening.':full(f.m,f.s)+' dropped a lot.');
+ const alarm=a=>A.F.some(f=>f.area===a&&f.st==='retest'&&big(f));
+ for(const st of['act','retest','mark'])for(const f of A.F)if(f.st===st&&(st!=='mark'||f.big)&&EV[f.area]&&!seen.includes(f.area)&&A.areas[f.area].st===st&&(st!=='retest'||!sore&&!alarm(f.area))){seen.push(f.area);hit.push(f)}
+ const mk=(a,st,text)=>({a,st,name:AREAS[a],text,ev:EV[a].ev,pre:EV[a].pre.map(x=>XL[x]),post:EV[a].post.map(x=>XL[x]),str:EV[a].str.map(x=>XL[x])});
+ return{hold:A.areas.sore.st==='stop',areas:[...keep.map(a=>mk(a,'keep','Always kept in the prehab plan.')),...hit.slice(0,2).map(f=>mk(f.area,f.st,f.text))],later:hit.slice(2).map(f=>AREAS[f.area]),see,again:[...new Set(A.F.filter(f=>f.area!=='sore'&&A.areas[f.area].st==='retest').map(f=>AREAS[f.area]))]}}
 /* ---------- program and library ---------- */
-const Plan=Planner({E,nice,today,uid,ymd,toast,fail,write,setting,after,render,go,P:()=>P,G:()=>G,SET:()=>SET,active,demo:()=>demo,view:()=>view,dayLog:(p,d)=>{const r=Y[p+'_'+d];return r&&!r.del?r:null},lastCheck:p=>lastCheck(daysOf(p)),addPitcher(bulk){edit=bulk?{bulk:1,back:'plan'}:{id:uid(),code:'',hand:'R',back:'plan'};go('edit')}});
+const Plan=Planner({E,nice,today,uid,ymd,toast,fail,write,setting,after,render,go,P:()=>P,G:()=>G,SET:()=>SET,active,demo:()=>demo,view:()=>view,dayLog:(p,d)=>{const r=Y[p+'_'+d];return r&&!r.del?r:null},lastCheck:p=>lastCheck(daysOf(p)),screen:screenFor,addPitcher(bulk){edit=bulk?{bulk:1,back:'plan'}:{id:uid(),code:'',hand:'R',back:'plan'};go('edit')}});
 /* ---------- events ---------- */
 const real={};
 const keepForm=()=>{if(form&&!demo)mem.set('draft',Object.keys(form.v).length?form:null)};

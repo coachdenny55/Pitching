@@ -40,6 +40,12 @@ const ITEMS=(()=>{const o={},add=(id,cat,name,how,dose,x={})=>o[id]={id,cat,name
  T('start','pen','Game, start','The number is the planned limit. Log what you really throw.','game',80,0);
  T('relief','pen','Game, relief','The number is the planned limit. Log what you really throw.','game',20,0);
  const W=(id,cat,name,how,dose,x)=>add('w_'+id,cat,name,how,dose,x);
+ W('wrist','fore','Easy wrist and forearm turns','No weight. Slow turns palm up and palm down, then wrist bends.','10 turns, 10 bends');
+ W('kwmob','mob','Knee-to-wall rocks','Heel down, drive the knee to the wall over the little toe.','2 × 12 each side');
+ W('calfst','mob','Calf stretch, straight and bent knee','Back heel down. Once with the knee straight, once with it bent.','30 sec each, twice',{sec:'post'});
+ W('reach','mob','Diagonal reaches','Stand on one leg and reach the other foot behind and across. Keep the hips level.','2 × 5 each side');
+ W('stepd','str','Slow step-down','Stand on a low box. Pelvis level, 3 seconds down.','3 × 6 each side');
+ W('sidelift','str','Side plank with top-leg lift','Straight line, then lift the top leg and hold.','3 × 20 sec each side');
  W('jog','warm','Jog, skips and lunges','Easy jog, then skips, shuffles and walking lunges. You should be sweating a little.','5 min');
  W('rope','warm','Jump rope','Light and quick on the feet.','3 to 5 min');
  W('circles','warm','Arm circles','Small to big, both ways.','10 each way');
@@ -72,17 +78,18 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  /* Web addresses only. Anything else is dropped, so a link can never run code. */
  const url=s=>{s=str(s,400);if(!s)return'';if(!/^[a-z][a-z\d+.-]*:/i.test(s))s='https://'+s;try{const u=new URL(s);return u.protocol==='https:'||u.protocol==='http:'?u.href:''}catch{return''}};
  const load=x=>[0,1,2,3,4].includes(x)?x:null;
- const entry=x=>{if(!x||!id(x.i)||!own(SECS,x.s))return null;const o={u:id(x.u)?x.u:uid(),i:x.i,s:x.s},d=str(x.d,120),n=str(x.x,400),c=int(x.n,999);if(d)o.d=d;if(n)o.x=n;if(x.k&&own(KINDS,x.k)){o.k=x.k;if(c!==null)o.n=c;if([1,2,3].includes(x.e))o.e=x.e}return o};
+ const entry=x=>{if(!x||!id(x.i)||!own(SECS,x.s))return null;const o={u:id(x.u)?x.u:uid(),i:x.i,s:x.s},d=str(x.d,120),n=str(x.x,400),c=int(x.n,999);if(d)o.d=d;if(n)o.x=n;if(x.k&&own(KINDS,x.k)){o.k=x.k;if(c!==null)o.n=c;if([1,2,3].includes(x.e))o.e=x.e}if(x.f)o.f=1;return o};
  const uid=()=>Math.random().toString(36).slice(2,8);
- const body=d=>{const o={items:(Array.isArray(d?.items)?d.items.slice(0,60):[]).map(entry).filter(Boolean)},n=str(d?.note,600);if(n)o.note=n;if(load(d?.load)!==null)o.load=d.load;return o};
+ const body=d=>{const o={items:(Array.isArray(d?.items)?d.items.slice(0,60):[]).map(entry).filter(Boolean)},n=str(d?.note,600);if(n)o.note=n;if(load(d?.load)!==null)o.load=d.load;if(d?.unk)o.unk=true;return o};
  const item=x=>{if(!x||!id(x.id)||!str(x.name,80)||!own(CATS,x.cat))return null;const k=x.k&&own(KINDS,x.k)&&isThrow(x)?x.k:isThrow(x)?'catch':null,n=int(x.n,999);return{id:x.id,cat:x.cat,name:str(x.name,80),how:str(x.how,2000),link:url(x.link),dose:str(x.dose,120),...(own(SECS,x.sec)?{sec:x.sec}:{}),...(k?{k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})}:{})}};
  const map=m=>{const o={};for(const k of Object.keys(m||{}).slice(0,200))if(id(k)&&(m[k]===''||id(m[k])))o[k]=m[k];return o};
- /* A row in the coach's store: an item, a template, a planned day, a pitcher's swaps, a star, or a hidden item. */
+ /* A row in the coach's store: an item, a template, a planned day, a pitcher's swaps, a star, a hidden item, or the prehab picked from a pitcher's screens. */
  const row=r=>{if(!r||!id(r.id))return null;const b={id:r.id,kind:r.kind,mod:t(r.mod),...(r.del===true?{del:true}:{})};
   if(r.kind==='item'){const x=item(r);return x?{...x,...b}:null}
   if(r.kind==='star'||r.kind==='hide')return b;
   if(r.kind==='tpl'){const n=str(r.name,60);return n?{...b,name:n,days:(Array.isArray(r.days)?r.days.slice(0,14):[]).map(body)}:null}
   if(!id(r.p))return null;
+  if(r.kind==='pre')return{...b,id:'pr_'+r.p,p:r.p,key:str(r.key,80),items:(Array.isArray(r.items)?r.items.slice(0,20):[]).filter(x=>id(x?.i)&&own(SECS,x.s)).map(x=>({i:x.i,s:x.s})),...(r.no?{no:true}:{})};
   if(r.kind==='swap')return{...b,id:'sw_'+r.p,p:r.p,map:map(r.map)};
   if(r.kind==='day')return day(r.date)?{...b,id:r.p+'_'+r.date,p:r.p,date:r.date,...body(r),...(num(r.sent)?{sent:r.sent}:{})}:null;return null};
  /* What the coach sees for one id: the built-in item, their changes to it, or their own item. */
@@ -90,7 +97,7 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  const from=(x,s)=>({u:uid(),i:x.id,s:isThrow(x)?'thr':s&&s!=='thr'?s:x.sec||CATS[x.cat][1],...(x.dose?{d:x.dose}:{}),...(x.k?{k:x.k,...(num(x.n)?{n:x.n}:{}),...(x.e?{e:x.e}:{})}:{})});
  const thrOf=d=>(d?.items||[]).filter(e=>e.k).map(e=>({k:e.k,n:e.n,e:e.e}));
  /* Planned load, worked out the same way as a logged day. */
- const loadOfPlan=d=>{if(!d||d.del)return null;if(num(d.load))return d.load;const T=thrOf(d);return T.length?loadGuess({thr:T}):d.items?.length?0:null};
+ const loadOfPlan=d=>{if(!d||d.del)return null;if(num(d.load))return d.load;const T=thrOf(d);return T.length?loadGuess({thr:T}):d.unk?null:d.items?.length?0:null};
  const swaps=(p,sw)=>({...(p?.loose?{'cross-body-stretch':''}:{}),...(sw&&!sw.del?sw.map:{})});
  /* Puts a pitcher's standing swaps into a list of entries. */
  const fit=(list,m,get)=>list.flatMap(e=>{if(!own(m,e.i))return[{...e,u:uid()}];const x=m[e.i]&&get(m[e.i]);return x?[{...from(x,e.s),...(e.x?{x:e.x}:{})}]:[]});
@@ -109,7 +116,7 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  const read=async text=>{const s=text.replace(/\s+/g,''),m=s.match(/PLAN1:([0-9A-Za-z]+):([0-9a-f]{8})/);if(!m){if(/PLAN1:/.test(s))throw Error('cut');return null}if(await Team.mark('PLAN1:'+m[1])!==m[2])throw Error('cut');
   return clean(JSON.parse(new TextDecoder().decode(await pipe(dec(m[1]),new DecompressionStream('deflate-raw'),3e6))))};
  const clean=o=>{if(o?.v!==1||!id(o.s)||!day(o.f)||!day(o.t)||o.f>o.t||!Array.isArray(o.p))return null;const items={};for(const k of Object.keys(o.x||{}).slice(0,400)){const a=o.x[k];if(!Array.isArray(a))continue;const x=item({id:k,cat:a[0],name:a[1],how:a[2],link:a[3],dose:a[4]});if(x)items[k]=x}
-  const plans=o.p.slice(0,80).map(p=>{const days={};for(const k of Object.keys(p?.d||{}).slice(0,200)){const a=p.d[k];if(!day(k)||k<o.f||k>o.t||!Array.isArray(a))continue;days[k]=body({load:a[0],note:a[1],items:(Array.isArray(a[2])?a[2]:[]).filter(Array.isArray).map(e=>({i:e[0],s:e[1],d:e[2],x:e[3],k:e[4],n:e[5],e:e[6],u:e[7]}))})}return{code:str(p?.c,20),ids:(Array.isArray(p?.i)?p.i:[]).filter(id).slice(0,20),days,map:map(p?.m)}});
+  const plans=o.p.slice(0,80).map(p=>{const days={};for(const k of Object.keys(p?.d||{}).slice(0,200)){const a=p.d[k];if(!day(k)||k<o.f||k>o.t||!Array.isArray(a))continue;days[k]=body({load:a[0],unk:a[0]===-1,note:a[1],items:(Array.isArray(a[2])?a[2]:[]).filter(Array.isArray).map(e=>({i:e[0],s:e[1],d:e[2],x:e[3],k:e[4],n:e[5],e:e[6],u:e[7]}))})}return{code:str(p?.c,20),ids:(Array.isArray(p?.i)?p.i:[]).filter(id).slice(0,20),days,map:map(p?.m)}});
   return plans.length?{src:o.s,name:str(o.n,30)||'Your coach',at:t(o.at),from:o.f,to:o.t,items,plans}:null};
  /* What a phone keeps: one plan per coach or trainer, so one never wipes the other's. */
  const kept=a=>{const o={};for(const k of Object.keys(a||{}).slice(0,6)){const s=a[k];if(!id(k)||!s)continue;const days={},items={};for(const d in s.days||{})if(day(d))days[d]=body(s.days[d]);for(const i in s.items||{}){const x=item(s.items[i]);if(x)items[x.id]=x}o[k]={name:str(s.name,30)||'Your coach',at:t(s.at),days,items,map:map(s.map)}}return o};
