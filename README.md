@@ -81,6 +81,7 @@ The trainer app has two pages for coaches. A coach who only programs can skip th
 - **Locks:** a coach or trainer can lock one choice for one pitcher, for a day, a few weeks or until they unlock it, with a short note. A screen exercise can lock the slots that already offer it until the weak spot is back to normal. The player sees who locked it, never the screening reason. If two people lock the same slot, the athletic trainer's lock wins (set **You are** on the Send page).
 - **Tap in days:** on the week board, pick a saved day and tap it onto any pitcher's day.
 - **Pitch Smart note:** a small rest-day note by age group, off unless you turn it on in Backup and settings.
+- **Cards:** a day is split into warm-up, pre-throw, throwing, post-throw, and strength and conditioning. Each exercise is a card. Tap to add one, tap a card to change it, and drag it by its dots to reorder it or move it to another part of the day. Routine steps work the same way. Arrow keys work too.
 - **Duplicate:** copy any exercise, day, week or full routine and change the copy. It stays in the same folder, right after the original, and also shows under Yours. A copied day lists what is different.
 - **Routines:** the steps inside a full routine can be edited, in the original or a copy. The player gets the changed version with the next plan that uses it.
 - **Folders:** the library opens to folders by kind, plus Starred, Yours, See all and a search.
@@ -107,6 +108,6 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js` and `node tests/send.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js` and `node tests/cards.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

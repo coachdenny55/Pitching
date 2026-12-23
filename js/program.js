@@ -1,7 +1,8 @@
 /* Shared by both apps: the programming library, what a plan looks like, ready-made templates, and the message that carries a plan to a phone. */
 /* folder: [name, usual part of the day, shelf] */
-const CATS={thr:['Catch and long toss','thr','Throwing'],drill:['Drills and plyos','thr','Throwing'],pen:['Mound and hitters','thr','Throwing'],rout:['Full routines','post','Arm care'],warm:['Warm-up','pre','Arm care'],mob:['Mobility','pre','Arm care'],cuff:['Bands and cuff','post','Arm care'],scap:['Shoulder blades','post','Arm care'],fore:['Forearm','post','Arm care'],oth:['Recovery extras','post','Arm care'],fast:['Fast arm and med ball','str','Strength and conditioning'],str:['Lifts','str','Strength and conditioning'],core:['Core','str','Strength and conditioning'],spd:['Sprints','str','Strength and conditioning'],cond:['Conditioning','str','Strength and conditioning']};
-const SECS={pre:'Before throwing',thr:'Throwing',str:'Strength and conditioning',post:'After throwing'};
+const CATS={thr:['Catch and long toss','thr','Throwing'],drill:['Drills and plyos','thr','Throwing'],pen:['Mound and hitters','thr','Throwing'],rout:['Full routines','post','Arm care'],warm:['Warm-up','warm','Arm care'],mob:['Mobility','pre','Arm care'],cuff:['Bands and cuff','post','Arm care'],scap:['Shoulder blades','post','Arm care'],fore:['Forearm','post','Arm care'],oth:['Recovery extras','post','Arm care'],fast:['Fast arm and med ball','str','Strength and conditioning'],str:['Lifts','str','Strength and conditioning'],core:['Core','str','Strength and conditioning'],spd:['Sprints','str','Strength and conditioning'],cond:['Conditioning','str','Strength and conditioning']};
+/* The parts of a day, in the order a player does them. */
+const SECS={warm:'Warm-up',pre:'Pre-throw',thr:'Throwing',post:'Post-throw',str:'Strength and conditioning'};
 const isThrow=x=>['thr','drill','pen'].includes(x?.cat);
 /* The library. Arm care moves come from library.js and routines.js. The rest is listed here.
    Item: {id, cat, name, how, links, dose, sec, k: kind of throwing, n: count, e: effort}. */
@@ -13,7 +14,7 @@ const ITEMS=(()=>{const o={},add=(id,cat,name,how,dose,x={})=>o[id]={id,cat,name
  fore:['band-wrist-set-and-reverse-wrist-set|1 × 15 each','finger-curls-and-hammer-pronation|2 × 10 each|str','ball-squeeze-and-band-turn-down|5 × 5 sec, then 15'],
  str:['goblet-squat|3 × 6','reverse-lunge-row-and-turn|3 × 6 each side','band-landmine-press|3 × 6 each side']};
  for(const c in L)for(const r of L[c]){const[id,d,s]=r.split('|'),x=LIB[id];add(id,c,x[0],x[1],d,{links:x[2],steps:STEPS[id],...(s?{sec:s}:{})})}
- for(const k in R)add('r_'+k,'rout',R[k].n,R[k].i,R[k].t,{r:k,sec:['short','full','quick'].includes(k)?'pre':k==='strength'?'str':'post'});
+ for(const k in R)add('r_'+k,'rout',R[k].n,R[k].i,R[k].t,{r:k,sec:['short','full','quick'].includes(k)?'warm':k==='strength'?'str':'post'});
  const T=(id,cat,name,how,k,n,e,dose='')=>add('t_'+id,cat,name,how,dose,{k,n,...(e?{e}:{})});
  T('easy','thr','Easy catch','Loose and relaxed, well below full effort. Stay at a distance where the ball gets there without trying.','catch',40,1,'Up to about 90 ft');
  T('build','thr','Build-up catch','Start close and move back as the arm loosens. Stop where you can still throw on a line without reaching for more.','catch',50,2,'45 to 120 ft');
@@ -178,7 +179,7 @@ const TPLS=(()=>{const d=(note,...a)=>({note,items:a.map(x=>{const[i,o]=Array.is
  T('game','Live - Long, start',game);T('liveshort','Live - Short, up to 30 pitches',short);T('hardpen','Heavy Bullpen',d('Strength Block in place of the Light Reset if you have 3 days on both sides of a game outing.',...up,lt,'m_heavy','r_light','m_sprint'));
  T('ltp','Long Toss Plus',ltp);T('ltpbox','Long Toss Plus + Short Box',d('',...up,'t_ltmax','t_pull','t_box','r_medium',half));T('hlt','Heavy Long Toss - Pull Downs',d('',...full,'t_ltmax','t_pull10','r_medium',half));T('velo','PlyoCare Velo, off-season',d('Only when your coach has approved it.',...full,'t_velo','r_medium',half));
  T('blenda','Mound Blend A',d('Long toss, then 15 pitches at 80 to 90%.',...up,lt,'m_blenda','r_medium','m_sprint'));T('str','Mound Blend A + Strength Block',blendSB);T('pen','Mound Blend B - Command',blendB);T('toss','Long Toss to No Effort',noeff);
- T('fast','Fast Arm Day',d('Fresh arm, at least 2 days before you pitch. Every rep fast and clean.',...up,'t_ltout','m_power','m_cuffq','m_brake','cross-body-stretch','m_upper','m_hip'));
+ T('fast','Fast Arm Day',d('Fresh arm, at least 2 days before you pitch. Every rep fast and clean.',...up,'t_ltout','m_power','m_cuffq','m_brake',...['cross-body-stretch','m_upper','m_hip'].map(i=>[i,{s:'str'}])));
  T('lift','Leg lift day',{...d('Stop each set with 2 to 3 good reps left.','m_hinge','m_squat','m_side','m_pull','m_press','m_brace'),load:0});T('rec','Day after Live',rec);T('easy','Recovery',recov);T('scap','Recovery - Scap Day',scap);T('pre','Day Before Game',pre);T('nothrow','No Throw Recovery',{...d('No throwing. Work on mechanics, video or the mental game.','w_scapmenu','w_video','m_easy'),load:0});T('drill','Drill day',d('','r_short',n('t_easy',25),'t_kneel','t_rock','t_walk','r_finish'));T('off','Off Day',off);
  return o})();
 if(typeof module!=='undefined')module.exports={Prog,ITEMS,TPLS};
