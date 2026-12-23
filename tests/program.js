@@ -1,7 +1,7 @@
 /* The coach's library and planner, and the trip from the coach's device to the player's phone and back. */
 let pw;try{pw=require('playwright')}catch{pw=require('/opt/node22/lib/node_modules/playwright')}
 const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),assert=require('assert'),root=path.join(__dirname,'..');
-const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const TYPE={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.ics':'text/calendar','.webmanifest':'application/manifest+json'};
 const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/app/blank'){r.writeHead(200,{'content-type':'text/html'});return r.end('<link rel="icon" href="data:,">')}if(!u.startsWith('/app/')){r.writeHead(404);return r.end()}u=u.slice(5);if(!u||u.endsWith('/'))u+='index.html';const f=path.join(root,u);if(!f.startsWith(root)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':TYPE[path.extname(f)]||'text/plain'});r.end(fs.readFileSync(f))});
 const day=n=>{const d=new Date;d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')},ok=t=>console.log('ok  '+t),tmp=n=>path.join(os.tmpdir(),Date.now()+'-'+n),SH=process.env.SHOTS;
 (async()=>{await new Promise(k=>srv.listen(0,k));const url=`http://localhost:${srv.address().port}/app/`;

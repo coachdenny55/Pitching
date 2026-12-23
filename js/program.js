@@ -106,6 +106,11 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  const pipe=async(u,s,max)=>{const r=new Blob([u]).stream().pipeThrough(s).getReader(),a=[];let n=0;for(;;){const{done,value}=await r.read();if(done)break;n+=value.length;if(n>max){r.cancel().catch(()=>{});throw Error('too big')}a.push(value)}return new Uint8Array(await new Blob(a).arrayBuffer())};
  /* Letters and digits only, so texting apps don't change it. */
  const enc=u=>Lock.b64(u).replace(/=+$/,'').replace(/[Z+/]/g,c=>({Z:'Z0','+':'Z1','/':'Z2'})[c]),dec=s=>Lock.un(s.replace(/Z[012]/g,c=>({Z0:'Z',Z1:'+',Z2:'/'})[c]));
+ /* A player's log as email text: squeezed, then locked with the team code. */
+ const mailText=async(obj,team)=>{const f=JSON.parse(await Team.seal(null,team,await pipe(te.encode(JSON.stringify(obj)),new CompressionStream('deflate-raw'),5e6))),s=`LOG1:${f.to}:${f.epk}:${enc(Lock.un(f.iv))}:${enc(Lock.un(f.data))}`;return s+':'+await Team.mark(s)};
+ /* Finds every log in pasted emails or saved email files. bad counts the ones that were cut off. */
+ const mailFind=async text=>{const decoded=[...text.matchAll(/base64[^\n]*\r?\n(?:[\w-]+:[^\n]*\r?\n)*\r?\n([A-Za-z0-9+/=\r\n]{40,})/g)].map(m=>{try{return atob(m[1].replace(/\s/g,''))}catch{return''}}).join('\n'),s=(text+'\n'+decoded).replace(/=\r?\n/g,'').replace(/[\s>\u00a0\u200b]+/g,''),out=new Map;for(const m of s.matchAll(/LOG1:([0-9a-f]{8}):([0-9a-f]{130}):([0-9A-Za-z]+):([0-9A-Za-z]+):([0-9a-f]{8})/g)){const k=`LOG1:${m[1]}:${m[2]}:${m[3]}:${m[4]}`;if(await Team.mark(k)===m[5])out.set(k,{app:'pitcher-arm-care',v:2,to:m[1],epk:m[2],iv:Lock.b64(dec(m[3])),data:Lock.b64(dec(m[4]))})}return{text:text+'\n'+decoded,logs:[...out.values()],bad:new Set(s.match(/LOG1:[0-9a-f]{8}:[0-9a-f]{16}/g)||[]).size-new Set([...out.keys()].map(k=>k.slice(0,30))).size}};
+ const mailOpen=async(f,keys)=>JSON.parse(new TextDecoder().decode(await pipe(new Uint8Array(await Team.open(f,keys,true)),new DecompressionStream('deflate-raw'),2e7)));
  const pack=async o=>{const s='PLAN1:'+enc(await pipe(te.encode(JSON.stringify(o)),new CompressionStream('deflate-raw'),5e6));return s+':'+await Team.mark(s)};
  const lean=e=>[e.i,e.s,e.d||'',e.x||'',e.k||0,e.n??-1,e.e||0,e.u];
  /* plans: [{code, ids, days: {date: day or null}, map}]. Only the items these plans use, and only the coach's own, travel along. */
@@ -121,7 +126,7 @@ const Prog=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__
  /* What a phone keeps: one plan per coach or trainer, so one never wipes the other's. */
  const kept=a=>{const o={};for(const k of Object.keys(a||{}).slice(0,6)){const s=a[k];if(!id(k)||!s)continue;const days={},items={};for(const d in s.days||{})if(day(d))days[d]=body(s.days[d]);for(const i in s.items||{}){const x=item(s.items[i]);if(x)items[x.id]=x}o[k]={name:str(s.name,30)||'Your coach',at:t(s.at),days,items,map:map(s.map)}}return o};
  const accept=(all,pk,plan,today)=>{const old=all[pk.src],days={},cut=addDays(today,-60);for(const d in old?.days||{})if((d<pk.from||d>pk.to)&&d>=cut)days[d]=old.days[d];Object.assign(days,plan.days);const used=new Set([...Object.values(days).flatMap(d=>d.items.map(e=>e.i)),...Object.values(plan.map)]),items={};for(const[k,x]of Object.entries({...old?.items,...pk.items}))if(used.has(k))items[k]=x;return{...all,[pk.src]:{name:pk.name,at:pk.at,days,items,map:plan.map}}};
- return{id,row,item,body,entry,get,from,uid,url,loadOfPlan,thrOf,swaps,fit,pack,make,read,kept,accept,isOuting:d=>!!d&&!d.del&&(d.items||[]).some(e=>e.k==='game'||e.k==='live')}})();
+ return{mailText,mailFind,mailOpen,id,row,item,body,entry,get,from,uid,url,loadOfPlan,thrOf,swaps,fit,pack,make,read,kept,accept,isOuting:d=>!!d&&!d.del&&(d.items||[]).some(e=>e.k==='game'||e.k==='live')}})();
 
 /* ---------- ready-made templates ----------
    Starting points built from the arm care routines. An entry is an item id, or [id, changes]. Counts are examples to edit. */

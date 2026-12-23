@@ -52,11 +52,17 @@ Each player logs an arm check, what they threw and their own measurements. The a
 
 1. On the trainer's device, open **Workload**, name the team and make the team code. Send the message it writes to the pitchers.
 2. Each player installs the player app, then pastes that message into **Send**, once.
-3. Whenever you want an update, players tap **Make the file** and send it by AirDrop, text or email.
-4. On the trainer's device, open **Workload** and bring in the files, as many at once as you like. Each file holds the player's whole log, so bringing one in twice is safe and a missed week catches up.
+3. At the end of the day, players tap **Training complete**, see their day, and send it when it is due. You pick how often when you make the team code: once a week (the default) or every training day. An arm check at Ease off or Stop asks for a send that day, but only to a team that gets everything. Players can also send any time from **Send**.
+4. On the trainer's device, open **Workload** and bring in the files, as many at once as you like. Bringing one in twice is safe, and a missed week catches up.
+
+**With a team email.** Put a shared address on the Workload page before you make the team code. Players then tap once, an email opens already filled in, and they tap Send. The log is locked text in the body: the last four weeks, plus anything new. If it would pass 2,000 characters it goes as a file instead. Keep the address out of this repository.
+
+**Without opening the emails.** The Workload page has a script to paste into the team's own Gmail account (script.google.com), once. Every hour it copies the locked logs into one Drive file, `Arm care logs.txt`, and the trainer brings in that file. It is in `js/inbox.js`. You can also paste several emails at once.
+
 
 - The team code is a public key. It can lock a file but not open one (ECDH P-256, HKDF-SHA256, AES-256-GCM). The matching key stays on the trainer's device and in its locked backups. **Make a backup after making the code.**
 - A coach can make their own code on their own device and choose **throwing only**. Files made for it leave out soreness, measurements, notes and routines. Players can also choose that themselves.
+- `remind/` holds ready-made calendar files for a daily or weekly 8 PM alert. They have no link in them, because on an iPhone a link opens Safari, which does not share its records with the Home Screen app.
 - Players can make a PDF too. A PDF is not locked.
 - The file says which player it came from, but nothing proves it. Check the name before bringing it in.
 - Players' own measurements are shown next to the trainer's and never compared with trainer baselines.
@@ -94,6 +100,6 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js` and `node tests/program.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js` and `node tests/send.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

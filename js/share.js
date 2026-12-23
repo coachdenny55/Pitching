@@ -64,11 +64,19 @@ const Team=(()=>{const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex
  /* Finds a code anywhere in pasted text. Returns null when there is none or a character is wrong. */
  async read(text){const m=text.replace(/\s+/g,'').match(/ARM1:([TC]):([0-9a-f]*):([0-9a-f]{128}):([0-9a-f]{8})/i);if(!m)return null;const s=`ARM1:${m[1].toUpperCase()}:${m[2].toLowerCase()}:${m[3].toLowerCase()}`;if(await mark(s)!==m[4].toLowerCase())return null;const pub=m[3].toLowerCase();try{await pubKey(pub)}catch{return null}
   return{id:await kid(pub),pub,scope:m[1].toUpperCase(),name:new TextDecoder().decode(un(m[2].toLowerCase())).slice(0,30)||'My team'}},
- async seal(obj,team){const e=await crypto.subtle.generateKey(C,true,['deriveBits']),iv=crypto.getRandomValues(new Uint8Array(12)),epk=await crypto.subtle.exportKey('raw',e.publicKey);
-  const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(e.privateKey,await pubKey(team.pub),epk,'encrypt'),te.encode(JSON.stringify(obj)));return JSON.stringify({app:'pitcher-arm-care',v:1,to:team.id,epk:hex(epk),iv:Lock.b64(iv),data:Lock.b64(d)})},
- async open(f,keys){const k=keys.find(k=>k.id===f.to);if(!k)throw Error('other key');const epk=un(f.epk),priv=await crypto.subtle.importKey('jwk',k.priv,C,false,['deriveBits']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:Lock.un(f.iv)},await aes(priv,await crypto.subtle.importKey('raw',epk,C,false,[]),epk,'decrypt'),Lock.un(f.data))))},
+ async seal(obj,team,bytes){const e=await crypto.subtle.generateKey(C,true,['deriveBits']),iv=crypto.getRandomValues(new Uint8Array(12)),epk=await crypto.subtle.exportKey('raw',e.publicKey);
+  const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(e.privateKey,await pubKey(team.pub),epk,'encrypt'),bytes||te.encode(JSON.stringify(obj)));return JSON.stringify({app:'pitcher-arm-care',v:1,to:team.id,epk:hex(epk),iv:Lock.b64(iv),data:Lock.b64(d)})},
+ async open(f,keys,raw){const k=keys.find(k=>k.id===f.to);if(!k)throw Error('other key');const epk=un(f.epk),priv=await crypto.subtle.importKey('jwk',k.priv,C,false,['deriveBits']);const u=await crypto.subtle.decrypt({name:'AES-GCM',iv:Lock.un(f.iv)},await aes(priv,await crypto.subtle.importKey('raw',epk,C,false,[]),epk,'decrypt'),Lock.un(f.data));return raw?u:JSON.parse(new TextDecoder().decode(u))},
  /* Keys from a backup. */
  clean(a){return(Array.isArray(a)?a:[]).filter(k=>k&&/^[0-9a-f]{8}$/.test(k.id)&&/^[0-9a-f]{128}$/.test(k.pub)&&k.priv?.kty==='EC'&&k.priv.crv==='P-256'&&typeof k.priv.d==='string').map(k=>({id:k.id,pub:k.pub,priv:{kty:'EC',crv:'P-256',x:k.priv.x,y:k.priv.y,d:k.priv.d},made:num(k.made)?k.made:1}))}}})();
+/* How often a team wants files. D = every training day, W0 to W6 = once a week, from Sunday. It rides in the message beside the team code. */
+const WDAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],FREQ=['W0','W1','W2','W3','W4','W5','W6','D'],freqText=f=>f==='D'?'Every training day':'Once a week, '+WDAY[+f[1]];
+const readFreq=t=>t.replace(/\s+/g,'').match(/SEND:(D|W[0-6])ARM1:/)?.[1]||null;
+/* The team's email address, if the staff put one in the message. */
+const mailOk=x=>typeof x==='string'&&x.length<=80&&/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(x),readMail=t=>{const m=t.replace(/\s+/g,'').match(/MAIL:([^;:]{3,80});SEND:/)?.[1];return mailOk(m)?m:''};
+/* Is a file due to this team? Throwing-only teams are never told about an arm check. */
+function sendDue(t,today,changed,worry){const f=FREQ.includes(t.freq)?t.freq:'W0',sent=t.sent||0,local=x=>{const d=new Date(x);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ if(worry&&t.scope!=='C'&&worry>sent)return'worry';if(f==='D')return changed>sent?'due':'';if(!sent)return'due';const wd=new Date(today+'T12:00').getDay(),last=addDays(today,-((wd-+f[1]+7)%7));return local(sent)<last?'due':''}
 /* Hands a file to the phone's share sheet, or downloads it. Resolves false if the person backed out. */
 async function giveFile(data,name,type){const f=new File([data],name,{type});
  if(navigator.maxTouchPoints>0&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return'shared'}catch(e){if(e.name==='AbortError')return false}}
