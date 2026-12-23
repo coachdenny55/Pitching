@@ -7,7 +7,7 @@ const Pdf=(()=>{const W=612,H=792,M=44;
  const wide=(s,z,b)=>{let w=0;for(const c of lat(s))w+=(b?B:A)[c.charCodeAt(0)-32]??556;return w*z/1000};
  const esc=s=>lat(s).replace(/[\\()]/g,'\\$&').replace(/[\x7f-\xff]/g,c=>'\\'+c.charCodeAt(0).toString(8));
  const wrap=(s,z,w,b)=>{const out=[];let l='';for(let q of lat(s).split(/\s+/)){while(wide(q,z,b)>w){let i=q.length-1;while(i>1&&wide(q.slice(0,i),z,b)>w)i--;if(l){out.push(l);l=''}out.push(q.slice(0,i));q=q.slice(i)}const t=l?l+' '+q:q;if(wide(t,z,b)>w){out.push(l);l=q}else l=t}out.push(l);return out};
- return{INK:[.07,.13,.11],MUTE:[.32,.38,.36],LINE:[.83,.87,.85],LOAD:[,[.66,.83,.77],[.38,.67,.58],[.15,.48,.39],[.04,.25,.2]],
+ return{INK:[.04,.05,.08],MUTE:[.29,.31,.4],LINE:[.82,.85,.92],LOAD:[,[.6,.7,.93],[.39,.54,.88],[.1,.31,.78],[.04,.14,.38]],
  make(title,foot){const pages=[];let c,y;const n=v=>v.toFixed(2),o={W:W-2*M,page(){c=[];pages.push(c);y=H-M},room(h){if(y-h<M+16){o.page();return true}return false},get y(){return y},skip(h){y-=h},
   text(s,x,z=10,b=false,col=this.INKC){c.push(`BT /F${b?2:1} ${z} Tf ${(col||Pdf.INK).map(n).join(' ')} rg 1 0 0 1 ${n(M+x)} ${n(y)} Tm (${esc(s)}) Tj ET`)},
   rect(x,dy,w,h,col){c.push(`${col.map(n).join(' ')} rg ${n(M+x)} ${n(y+dy)} ${n(w)} ${n(h)} re f`)},

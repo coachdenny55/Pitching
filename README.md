@@ -79,4 +79,4 @@ Plain HTML, CSS and JavaScript, with no build step.
 
 Tests: `npm i playwright`, then `node tests/run.js` and `node tests/player.js`.
 
-It shows change. It does not predict injury or replace an athletic trainer's judgment. Fonts: Barlow, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).
+It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

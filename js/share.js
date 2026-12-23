@@ -19,7 +19,7 @@ const signs=d=>[...Object.keys(SIGNS).filter(k=>d.chk?.[k]).map(k=>SIGNS[k]),...
 const addDays=(date,n)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* Totals over the n days that end on a date. */
 function totals(list,end,n){const from=addDays(end,1-n),o={throws:0,pitches:0,days:0,logged:0,hard:0};for(const d of list){if(d.del||d.date>end||n!==Infinity&&d.date<from)continue;const l=loadOf(d);if(l===null)continue;o.logged++;o.throws+=throwsOf(d);o.pitches+=pitchesOf(d);if(l>0)o.days++;if(l>=3)o.hard++}return o}
-/* Daily throws as bars. Darker bar = heavier load. */
+/* Daily throws as bars, colored by load. */
 function loadChart(list,end,n=28,W=640){const by=Object.fromEntries(list.filter(d=>!d.del).map(d=>[d.date,d])),H=190,L=34,T=14,B=26,A=[];for(let i=n-1;i>=0;i--){const date=addDays(end,-i);A.push([date,by[date]])}
  const top=Math.max(20,...A.map(([,d])=>d?throwsOf(d):0)),step=top>150?50:top>60?25:10,max=Math.ceil(top/step)*step,Y=v=>T+(1-v/max)*(H-T-B),w=(W-L)/n,f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});let h='';
  for(let v=0;v<=max;v+=step*Math.max(1,Math.round(max/step/4)))h+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
