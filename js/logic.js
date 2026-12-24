@@ -6,8 +6,6 @@ const SIDE={t:'Throwing',n:'Other',b:'Back leg',f:'Front leg'};
 const M=[
 {k:'sh5',was:'sosh',q:1,a:'sore',l:'Shoulder soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Ask for 0 to 5. 0 perfect, 1 good, 2 noticeable, 3 see the athletic trainer, 4 no throwing until the trainer clears it, 5 stop. Sharp pain, numbness or tingling is a stop at any number.'},
 {k:'el5',was:'soel',q:1,a:'sore',l:'Elbow soreness',u:' of 5',s:[''],tiers:'wrgf',max:5,how:'Same 0 to 5 scale. Ask about the inside of the elbow by name.'},
-// What the trainer sees and feels, saved as 0, 1 or 2. Not a player score.
-{k:'sw',q:1,a:'sore',l:'Swelling, trainer check',s:['sh','el','fh'],sl:{sh:'Shoulder',el:'Elbow',fh:'Forearm or hand'},opts:['None','Mild','Obvious'],tiers:'wrgf',max:2,how:'Look and feel, next to the other arm. Mild is puffiness you have to look for. Obvious is swelling anyone would notice. Record None once it is gone, because a mark stays until the next time you check that spot. A whole arm or hand that swells, turns blue or red, or feels heavy can be a blood clot. Send them to a doctor the same day.'},
 // Soreness used to be 0 to 10. Kept so old checks still read right. New checks don't ask for these.
 {k:'sosh',old:1,q:1,a:'sore',l:'Shoulder soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
 {k:'soel',old:1,q:1,a:'sore',l:'Elbow soreness, old scale',u:' of 10',s:[''],tiers:'',max:10},
@@ -54,7 +52,6 @@ const M=[
 const KIT={2:['Phone level or goniometer','The level built into an iPhone, any free level app, or a plastic goniometer. Also a tape measure and a wall.','Real numbers for every joint, plus balance and soreness.'],
 3:['Add a grip tester','A hand grip dynamometer.','Adds grip strength each week. Grip can miss forearm fatigue that finger strength picks up.'],
 4:['Add a handheld strength tester','A handheld dynamometer, and a belt for the legs.','Adds cuff, finger and leg strength. Weak cuff strength in preseason went with serious throwing injuries in one pro organization.']};
-const INJ=['Shoulder','Elbow','Forearm','Trunk or back','Leg','Other'];
 // lo: pass or fail tests from the old no-tools level. Kept so old results still show; the coach screen still uses two of them.
 const inKit=(m,kit)=>!m.lo&&m.q<=kit;
 const tests=(type,kit)=>M.filter(m=>m.tiers.includes(type)&&(type==='c'||inKit(m,kit)));
@@ -100,8 +97,6 @@ function analyse(raw){const list=order(raw.filter(c=>!c.del)),F=[],areas={};
  const stale=m=>last(c=>has(c,m))<last(c=>M.some(x=>x.a===m.a&&!x.lo&&!x.pf&&!x.trend&&has(c,x)));
  const up=(a,st,d)=>{const q=areas[a];if(RANK[st]>RANK[q.st])q.st=st;if(!q.date||d>q.date)q.date=d};
  for(const m of M){if(m.a==='info'||m.trend)continue;if(m.lo&&stale(m))continue;
-  if(m.opts){for(const s of m.s){const c=[...list].reverse().find(c=>num(val(c,m,s)));if(!c)continue;const x=val(c,m,s),st=x>=2?'stop':x>=1?'retest':'ok';up('sore',st,c.date);
-   if(st!=='ok')F.push({m,s,st,date:c.date,first:c.date,area:'sore',text:`${st==='stop'?'Obvious':'Mild'} swelling, ${lab(m,s).toLowerCase()}${c.type==='g'?', after throwing':''}. `+(st==='stop'?'No throwing until the athletic trainer clears it.':'The athletic trainer looks again before they throw.')})}continue}
   if(m.a==='sore'){if(m.old)continue;const w=BY[m.was],c=[...list].reverse().find(c=>num(val(c,m,''))||num(val(c,w,'')));if(c){const now=num(val(c,m,'')),x=val(c,now?m:w,''),st=now?x>=4?'stop':x>=2?'retest':'ok':x>=5?'stop':x>=3?'retest':'ok';up('sore',st,c.date);
    if(st!=='ok')F.push({m:now?m:w,s:'',st,date:c.date,first:c.date,area:'sore',text:`${m.l} was ${x} out of ${now?5:10}${c.type==='g'?' after throwing':''}. `+(st==='stop'?now&&x===5?'Stop for the day. The athletic trainer sees them now.':'No throwing until the athletic trainer clears it.':now&&x===3?'The athletic trainer sees them before they throw.':'Warm up longer and ask again. If it is still there, see the athletic trainer before throwing.')})}continue}
   let moved=false;

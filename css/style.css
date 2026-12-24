@@ -92,4 +92,3 @@ button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}
 .pi .amt{width:120px;flex:none}@media(max-width:860px){.pi>.grip{display:none}}
 .spot{border-top:1px solid var(--line);padding:8px 0}.sc{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0}.sc button{min-width:0;padding:0}
 .fetch{margin:0 0 18px}.fetch .pri{width:100%;max-width:460px;min-height:56px;font-size:18px}.fetch p{margin:8px 0 0}.steps li{margin:8px 0}
-.pick3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.pick3 .n{grid-column:1/-1}.pick3 .how{grid-column:1/-1}.pick3 .row{flex-wrap:nowrap;gap:6px}.pick3 .row button{flex:1;padding:0 6px}@media(max-width:700px){.pick3{grid-template-columns:minmax(0,1fr)}}

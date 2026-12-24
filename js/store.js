@@ -14,19 +14,20 @@ const Clean=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['_
  const keys={};for(const m of M)if(!m.calc)for(const s of m.s)keys[s?m.k+'_'+s:m.k]=m;
  const check=c=>{if(!c||!id(c.id)||!id(c.p)||!day(c.date)||!TYPES[c.type])return null;const v={};for(const k in c.v||{}){const m=keys[k],x=c.v[k];if(!m)continue;if(m.pf?x==='p'||x==='f':num(x)&&x>=0&&x<=m.max)v[k]=x}
   return{id:c.id,p:c.p,type:c.type,date:c.date,phase:one(c.phase,PHASES),by:str(c.by,12),note:str(c.note,2000),base:c.base===true,v,ts:t(c.ts),mod:t(c.mod||c.ts),...(c.del?{del:true}:{})}};
- const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;const inj={};for(const i in p.inj||{}){const x=p.inj[i];if(!id(i)||!x)continue;inj[i]=x.del?{del:true,mod:t(x.mod)}:{date:day(x.date)?x.date:'2000-01-01',area:one(x.area,INJ)||'Other',days:num(x.days)?x.days:0,note:str(x.note,500),mod:t(x.mod)}}
-  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],inj,mod:t(p.mod),...(p.del?{del:true}:{})}};
+ const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;
+  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],mod:t(p.mod),...(p.del?{del:true}:{})}};
  const file=f=>{if(!f||typeof f!=='object')return null;let P=f.pitchers,C=f.checks;if(!P)return null;if(!C&&f.logs)C=Object.values(f.logs).flatMap(l=>Object.entries(l?.s||{}).map(([i,c])=>({...c,id:i,p:l.p})));
-  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);o.fetch=typeof f.fetch==='string'&&!linkProblem(f.fetch)?f.fetch:'';return o};
+  const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);o.left=Object.values(P).reduce((n,p)=>n+Object.values(p?.inj||{}).filter(x=>x&&!x.del).length,0);o.fetch=typeof f.fetch==='string'&&!linkProblem(f.fetch)?f.fetch:'';return o};
  return{file}})();
 
-/* Combine a file with what is on this device. Newest edit of each record wins. Returns rows to write; writes nothing. */
+/* Old injury entries already here stay until someone erases them. A file never brings any in.
+   Combine a file with what is on this device. Newest edit of each record wins. Returns rows to write; writes nothing. */
 function mergePlan(P,C,inc,byCode,Y={},G={}){const now=Object.values(P),out={},map={},matched=[],added=[],renamed=[];
  const same=x=>now.find(p=>p.id===x.id||(p.alias||[]).includes(x.id)||(x.alias||[]).includes(p.id));
  const taken=new Set(now.filter(p=>!p.del).map(p=>p.code.toLowerCase()));
  for(const x of inc.pitchers){let h=same(x);if(!h&&byCode&&!x.del){h=now.find(p=>!p.del&&p.hand===x.hand&&p.code.toLowerCase()===x.code.toLowerCase());if(h)matched.push(x.code)}
-  if(h){const cur=out[h.id]||h;map[x.id]=h.id;const win=x.mod>cur.mod?x:cur,inj={...cur.inj};for(const i in x.inj)if(!inj[i]||(x.inj[i].mod||0)>(inj[i].mod||0))inj[i]=x.inj[i];
-   const n={...win,id:h.id,name:win.name||cur.name||x.name||'',inj,alias:[...new Set([...(cur.alias||[]),...x.alias,...(x.id!==h.id?[x.id]:[])])].filter(a=>a!==h.id)};
+  if(h){const cur=out[h.id]||h;map[x.id]=h.id;const win=x.mod>cur.mod?x:cur;
+   const n={...win,id:h.id,name:win.name||cur.name||x.name||'',...(h.inj?{inj:h.inj}:{}),alias:[...new Set([...(cur.alias||[]),...x.alias,...(x.id!==h.id?[x.id]:[])])].filter(a=>a!==h.id)};
    if(n.code.toLowerCase()!==h.code.toLowerCase()&&taken.has(n.code.toLowerCase()))n.code=h.code;taken.add(n.code.toLowerCase());out[h.id]=n}
   else{const n={...x};if(!n.del){let c=n.code,i=2;while(taken.has(c.toLowerCase()))c=x.code.slice(0,15)+' ('+i+++')';if(c!==x.code)renamed.push([x.code,c]);n.code=c;taken.add(c.toLowerCase());added.push(c)}map[x.id]=x.id;out[x.id]=n}}
  const rows=Object.values(out).map(p=>['pitchers',p]);let fresh=0,newer=0;
