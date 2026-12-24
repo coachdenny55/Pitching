@@ -45,7 +45,7 @@ function loadChart(list,end,n=28,W=640){const by=Object.fromEntries(list.filter(
 /* ---------- file checks ---------- */
 const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x),str=(x,n)=>typeof x==='string'?x.slice(0,n):'',day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),t=x=>num(x)&&x>0?Math.min(x,Date.now()):1,int=(x,m)=>num(x)&&x>=0&&x<=m?Math.round(x):null;
  const DONE=['short','full','quick','light','circuit','noeq','medium','recovery','finish','strength'];
- const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[]};if(d.del)return{...o,del:true};
+ const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[],...(id(d.dv)?{dv:d.dv}:{})};if(d.dev&&typeof d.dev==='object'){const v={};for(const k of Object.keys(d.dev).slice(0,6))if(id(k)){const x=oneDay({...d.dev[k],date:d.date,dev:null});if(x)v[k]=x}if(Object.keys(v).length>1)o.dev=v}if(d.del)return{...o,del:true};
   for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})})}
   if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;const pt={};for(const k of Object.keys(d.pt||{}).slice(0,6)){const x=d.pt[k];if(id(k)&&x&&Array.isArray(x.ok)){pt[k]={n:int(x.n,60)||0,ok:x.ok.filter(id).slice(0,60)};const p={};for(const u of Object.keys(x.p||{}).slice(0,60))if(id(u)&&id(x.p[u]))p[u]=x.p[u];if(Object.keys(p).length)pt[k].p=p}}if(Object.keys(pt).length)o.pt=pt;if(d.lite===true)return{...o,lite:true};
   if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],d.chk.v5===true?5:10);if(n!==null)c[k]=n}if(d.chk.v5===true&&(c.sh!==undefined||c.el!==undefined))c.v5=true;for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
@@ -53,14 +53,20 @@ const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['
   if(d.clr===true&&(bodyTop(o)===4||o.chk?.v5&&armTop(o)===4))o.clr=true;
   if(d.hurt===true)o.hurt=true;if([0,1,2,3,4].includes(d.plan))o.plan=d.plan;const f={};for(const k of DONE)if(d.done?.[k])f[k]=1;if(Object.keys(f).length)o.done=f;const n=str(d.note,1000);if(n)o.note=n;return o};
  const oneMeas=m=>{if(!m||!id(m.id)||!day(m.date))return null;const v={};for(const k in m.v||{}){const[a,s]=k.split('_'),b=BY[a];if(b&&!b.calc&&!b.pf&&b.s.includes(s)&&num(m.v[k])&&m.v[k]>=0&&m.v[k]<=b.max)v[k]=m.v[k]}return{id:m.id,date:m.date,by:str(m.by,20),v,mod:t(m.mod),...(m.del?{del:true}:{})}};
- const who=p=>p&&id(p.id)&&str(p.code,20).trim()?{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60).trim(),hand:p.hand==='L'?'L':'R',loose:p.loose===true}:null;
+ const who=p=>p&&id(p.id)&&str(p.code,20).trim()?{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60).trim(),hand:p.hand==='L'?'L':'R',loose:p.loose===true,...(Team.isPin(p.pin?.k)?{pin:{k:p.pin.k,at:t(p.pin.at),...(p.pin.t?{t:1}:{})}}:{})}:null;
  /* Newest edit wins. A throwing-only copy never wipes the arm checks a trainer already has. */
  const merge=(a,b)=>{if(!a)return b;if(a.lite&&!b.lite)return b.mod>=a.mod?b:{...b,...a,lite:undefined};if(b.mod<=a.mod)return a;if(b.lite&&!a.lite){const{lite,...x}=b;for(const k of['chk','body','clr','hurt','plan','done','note'])if(a[k]!==undefined)x[k]=a[k];return x}return b};
+ /* One day logged on two devices, such as a phone and an iPad. dv is the device a day came from, and dev keeps each device's own copy, so a later edit on one never wipes the other.
+    Throws from both count, the same entry only once. For anything else the newest answer wins. */
+ const join=(a,b)=>{if(!a||!a.dv||!b.dv||a.dv===b.dv&&!a.dev&&!b.dev)return merge(a,b);const bare=({dev,p,kind,id,...x})=>x,parts=x=>x.dev||{[x.dv]:bare(x)},A=parts(a),B=parts(b),v={...A};for(const k in B)v[k]=bare(merge(v[k],B[k]));
+  const sig=o=>Object.keys(o).sort().map(k=>[k,o[k].mod,!!o[k].lite,!!o[k].del]).join('|');if(sig(v)===sig(A))return a;const all=Object.values(v).sort((x,y)=>x.mod-y.mod),on=all.filter(x=>!x.del),top=all.at(-1);if(!on.length)return{...top,dev:v};
+  const r=Object.assign({},...on),seen=new Set;r.thr=on.flatMap(x=>{const n={};return x.thr.filter(y=>{const s=JSON.stringify([y.k,y.n,y.e]),i=n[s]=(n[s]||0)+1;return!seen.has(s+i)&&seen.add(s+i)})});
+  if(r.thr.length)delete r.rest;if(on.filter(x=>x.thr.length).length>1)delete r.load;if(!on.every(x=>x.lite))delete r.lite;return{...r,mod:top.mod,dv:on.at(-1).dv,dev:v}};
  const file=f=>{const p=who(f?.player);if(!p)return null;return{at:t(f.at),scope:f.scope==='C'?'C':'T',player:p,days:(Array.isArray(f.days)?f.days:[]).map(oneDay).filter(Boolean),meas:(Array.isArray(f.meas)?f.meas:[]).map(oneMeas).filter(Boolean)}};
  /* A row in the trainer's store: a day or a measurement that belongs to pitcher p. */
  const row=r=>{if(!r||!id(r.p))return null;const x=r.kind==='day'?oneDay(r):r.kind==='meas'?oneMeas({...r,id:r.mid}):null;if(!x)return null;return r.kind==='day'?dayRow(r.p,x):measRow(r.p,x)};
  const dayRow=(p,d)=>({...d,p,kind:'day',id:p+'_'+d.date}),measRow=(p,m)=>({...m,p,kind:'meas',mid:m.id,id:p+'_m_'+m.id});
- return{oneDay,oneMeas,who,merge,file,row,dayRow,measRow}})();
+ return{oneDay,oneMeas,who,merge,join,file,row,dayRow,measRow}})();
 
 /* ---------- locking ---------- */
 /* With a passphrase: AES-256-GCM, key from PBKDF2. For backups. */
@@ -70,7 +76,10 @@ const Lock=(()=>{const ITER=600000,b64=u=>{let s='';for(const b of new Uint8Arra
  async open(f,pass){if(!(f.iter>=1000&&f.iter<=5000000))throw Error('bad file');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(f.iv)},await key(pass,un(f.salt),f.iter),un(f.data))))}}})();
 /* With a team code: the code holds only a public key, so a player can lock a file but only the trainer's device can open it.
    ECDH P-256 with a fresh key per file, HKDF-SHA256, AES-256-GCM. The code is plain hex so texting apps don't mangle it. */
-const Team=(()=>{const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join(''),un=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
+const Team=(()=>{const PIN='0123456789ABCDEFGHJKMNPQRSTVWXYZ',pinSum=a=>a.reduce((n,x,i)=>n+x*(2*i+1),0)&31,kept=new Map;
+ /* Slow to work out on purpose, so guessing codes takes far too long. Kept in memory while the app is open. */
+ const pinKey=pin=>{if(!kept.has(pin))kept.set(pin,(async()=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('pitcher-arm-care plan v1'),iterations:200000},await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']))());return kept.get(pin)};
+ const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join(''),un=h=>Uint8Array.from(h.match(/../g)||[],x=>parseInt(x,16));
  const mark=async s=>hex(await crypto.subtle.digest('SHA-256',te.encode(s))).slice(0,8),kid=async pub=>(await mark('key:'+pub));
  const aes=async(priv,pub,salt,use)=>{const bits=await crypto.subtle.deriveBits({name:'ECDH',public:pub},priv,256),k=await crypto.subtle.importKey('raw',bits,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te.encode('pitcher-arm-care v1')},k,{name:'AES-GCM',length:256},false,[use])};
  const pubKey=h=>crypto.subtle.importKey('raw',un('04'+h),C,false,[]);
@@ -83,6 +92,22 @@ const Team=(()=>{const C={name:'ECDH',namedCurve:'P-256'},te=new TextEncoder,hex
  async seal(obj,team,bytes){const e=await crypto.subtle.generateKey(C,true,['deriveBits']),iv=crypto.getRandomValues(new Uint8Array(12)),epk=await crypto.subtle.exportKey('raw',e.publicKey);
   const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(e.privateKey,await pubKey(team.pub),epk,'encrypt'),bytes||te.encode(JSON.stringify(obj)));return JSON.stringify({app:'pitcher-arm-care',v:1,to:team.id,epk:hex(epk),iv:Lock.b64(iv),data:Lock.b64(d)})},
  async open(f,keys,raw){const k=keys.find(k=>k.id===f.to);if(!k)throw Error('other key');const epk=un(f.epk),priv=await crypto.subtle.importKey('jwk',k.priv,C,false,['deriveBits']);const u=await crypto.subtle.decrypt({name:'AES-GCM',iv:Lock.un(f.iv)},await aes(priv,await crypto.subtle.importKey('raw',epk,C,false,[]),epk,'decrypt'),Lock.un(f.data));return raw?u:JSON.parse(new TextDecoder().decode(u))},
+ /* A player's private plan code: 9 random letters and digits and one that catches typing slips. It belongs to the player, so it works on every device they type it into.
+    Long on purpose. Anyone in a group chat holds the locked message and could try every short PIN. */
+ newPin(){const r=[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x&31);return[...r,pinSum(r)].map(x=>PIN[x]).join('')},
+ isPin:x=>typeof x==='string'&&x.length===10&&[...x].every(c=>PIN.includes(c))&&pinSum([...x.slice(0,9)].map(c=>PIN.indexOf(c)))===PIN.indexOf(x[9]),
+ /* Forgives spaces, dashes, small letters and O for 0. Also finds the code inside a pasted message. */
+ readPin(t){const s=String(t||''),one=x=>{const c=x.toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');return Team.isPin(c)?c:''};for(const x of[s,...s.match(/\b[0-9A-Za-z]{5}-[0-9A-Za-z]{5}\b/g)||[]]){const c=one(x);if(c)return c}return''},
+ showPin:p=>p.slice(0,5)+'-'+p.slice(5),
+ /* One message for many players. mine[i] opens only with pins[i]. all opens for anyone who gets one. */
+ async sealMany(pins,all,mine){const k=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(10)),at=i=>new Uint8Array([...iv,i>>8,i&255]),part=[iv];
+  const put=u=>part.push(new Uint8Array([u.length>>>16,u.length>>8&255,u.length&255]),u);put(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:at(0)},await crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt']),all)));
+  const K=await Promise.all(pins.map(pinKey));for(let i=0;i<pins.length;i++){const b=new Uint8Array(32+mine[i].length);b.set(k);b.set(mine[i],32);put(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:at(i+1)},K[i],b)))}
+  return new Uint8Array(await new Blob(part).arrayBuffer())},
+ /* Returns [all, mine], or null when nothing in it opens with this code. */
+ async openMany(u,pin){const iv=u.slice(0,10),part=[];let p=10;while(p+3<=u.length&&part.length<200){const n=u[p]<<16|u[p+1]<<8|u[p+2];part.push(u.slice(p+3,p+3+n));p+=3+n}if(part.length<2||!Team.isPin(pin))return null;
+  const at=i=>new Uint8Array([...iv,i>>8,i&255]),k=await pinKey(pin);
+  for(let i=1;i<part.length;i++){let b;try{b=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:at(i)},k,part[i]))}catch{continue}return[new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:at(0)},await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['decrypt']),part[0])),b.slice(32)]}return null},
  /* Keys from a backup. */
  clean(a){return(Array.isArray(a)?a:[]).filter(k=>k&&/^[0-9a-f]{8}$/.test(k.id)&&/^[0-9a-f]{128}$/.test(k.pub)&&k.priv?.kty==='EC'&&k.priv.crv==='P-256'&&typeof k.priv.d==='string').map(k=>({id:k.id,pub:k.pub,priv:{kty:'EC',crv:'P-256',x:k.priv.x,y:k.priv.y,d:k.priv.d},made:num(k.made)?k.made:1}))}}})();
 /* How often a team wants files. D = every training day, W0 to W6 = once a week, from Sunday. It rides in the message beside the team code. */

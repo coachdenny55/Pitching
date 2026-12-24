@@ -15,7 +15,7 @@ const Clean=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['_
  const check=c=>{if(!c||!id(c.id)||!id(c.p)||!day(c.date)||!TYPES[c.type])return null;const v={};for(const k in c.v||{}){const m=keys[k],x=c.v[k];if(!m)continue;if(m.pf?x==='p'||x==='f':num(x)&&x>=0&&x<=m.max)v[k]=x}
   return{id:c.id,p:c.p,type:c.type,date:c.date,phase:one(c.phase,PHASES),by:str(c.by,12),note:str(c.note,2000),base:c.base===true,v,ts:t(c.ts),mod:t(c.mod||c.ts),...(c.del?{del:true}:{})}};
  const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;
-  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],mod:t(p.mod),...(p.del?{del:true}:{})}};
+  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],mod:t(p.mod),...(Team.isPin(p.pk?.k)?{pk:{k:p.pk.k,at:t(p.pk.at)}}:{}),...(p.del?{del:true}:{})}};
  const file=f=>{if(!f||typeof f!=='object')return null;let P=f.pitchers,C=f.checks;if(!P)return null;if(!C&&f.logs)C=Object.values(f.logs).flatMap(l=>Object.entries(l?.s||{}).map(([i,c])=>({...c,id:i,p:l.p})));
   const o={pitchers:Object.values(P).map(pitcher).filter(Boolean),checks:Object.values(C||{}).map(check).filter(Boolean)};const ok=new Set(o.pitchers.map(p=>p.id));o.checks=o.checks.filter(c=>ok.has(c.p));o.player=Object.values(f.player||{}).map(Player.row).filter(r=>r&&ok.has(r.p));o.prog=Object.values(f.prog||{}).map(Prog.row).filter(r=>r&&(!r.p||ok.has(r.p)));o.keys=Team.clean(f.keys);o.left=Object.values(P).reduce((n,p)=>n+Object.values(p?.inj||{}).filter(x=>x&&!x.del).length,0);o.fetch=typeof f.fetch==='string'&&!linkProblem(f.fetch)?f.fetch:'';return o};
  return{file}})();
@@ -26,8 +26,8 @@ function mergePlan(P,C,inc,byCode,Y={},G={}){const now=Object.values(P),out={},m
  const same=x=>now.find(p=>p.id===x.id||(p.alias||[]).includes(x.id)||(x.alias||[]).includes(p.id));
  const taken=new Set(now.filter(p=>!p.del).map(p=>p.code.toLowerCase()));
  for(const x of inc.pitchers){let h=same(x);if(!h&&byCode&&!x.del){h=now.find(p=>!p.del&&p.hand===x.hand&&p.code.toLowerCase()===x.code.toLowerCase());if(h)matched.push(x.code)}
-  if(h){const cur=out[h.id]||h;map[x.id]=h.id;const win=x.mod>cur.mod?x:cur;
-   const n={...win,id:h.id,name:win.name||cur.name||x.name||'',...(h.inj?{inj:h.inj}:{}),alias:[...new Set([...(cur.alias||[]),...x.alias,...(x.id!==h.id?[x.id]:[])])].filter(a=>a!==h.id)};
+  if(h){const cur=out[h.id]||h;map[x.id]=h.id;const win=x.mod>cur.mod?x:cur,pk=(x.pk?.at||0)>(cur.pk?.at||0)?x.pk:cur.pk;
+   const n={...win,id:h.id,name:win.name||cur.name||x.name||'',...(h.inj?{inj:h.inj}:{}),...(pk?{pk}:{}),alias:[...new Set([...(cur.alias||[]),...x.alias,...(x.id!==h.id?[x.id]:[])])].filter(a=>a!==h.id)};
    if(n.code.toLowerCase()!==h.code.toLowerCase()&&taken.has(n.code.toLowerCase()))n.code=h.code;taken.add(n.code.toLowerCase());out[h.id]=n}
   else{const n={...x};if(!n.del){let c=n.code,i=2;while(taken.has(c.toLowerCase()))c=x.code.slice(0,15)+' ('+i+++')';if(c!==x.code)renamed.push([x.code,c]);n.code=c;taken.add(c.toLowerCase());added.push(c)}map[x.id]=x.id;out[x.id]=n}}
  const rows=Object.values(out).map(p=>['pitchers',p]);let fresh=0,newer=0;
@@ -36,7 +36,7 @@ function mergePlan(P,C,inc,byCode,Y={},G={}){const now=Object.values(P),out={},m
  const prog=progRows(G,(inc.prog||[]).map(r=>r.p?{...r,p:map[r.p],id:(r.kind==='swap'?'sw_'+map[r.p]:r.kind==='pre'?'pr_'+map[r.p]:r.kind==='lock'?'lk_'+map[r.p]:map[r.p]+'_'+r.date)}:r));
  return{rows:[...rows,...plays,...prog],progs:prog.filter(([,r])=>r.kind==='day').length,lib:prog.filter(([,r])=>r.kind==='item'||r.kind==='tpl').length,matched,added,renamed,fresh,newer,plays:plays.length}}
 /* Player days and measurements, moved to pitcher p and combined with what is here. Returns only rows that change. */
-function playerRows(Y,list){const out={};for(const[p,r]of list){const n=r.kind==='meas'?Player.measRow(p,{...r,id:r.mid}):Player.dayRow(p,r),h=out[n.id]||Y[n.id],w=r.kind==='meas'?(h&&h.mod>=n.mod?h:n):Player.merge(h,n);if(w!==h)out[n.id]={...w,id:n.id,p}}return Object.values(out).map(r=>['player',r])}
+function playerRows(Y,list){const out={};for(const[p,r]of list){const n=r.kind==='meas'?Player.measRow(p,{...r,id:r.mid}):Player.dayRow(p,r),h=out[n.id]||Y[n.id],w=r.kind==='meas'?(h&&h.mod>=n.mod?h:n):Player.join(h,n);if(w!==h)out[n.id]={...w,id:n.id,p,kind:n.kind}}return Object.values(out).map(r=>['player',r])}
 /* Library items, templates and planned days. Newest edit wins. Returns only rows that change. */
 function progRows(G,list){const o={};for(const r of list){const h=o[r.id]||G[r.id];if(!h||r.mod>h.mod)o[r.id]=r}return Object.values(o).map(r=>['prog',r])}
 if(typeof module!=='undefined')module.exports={mergePlan,playerRows};
