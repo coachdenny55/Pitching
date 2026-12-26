@@ -35,7 +35,7 @@ const inDay=()=>S.mode==='tpl'||S.mode==='day'&&ctx.view()!=='lib';
 /* True for a built-in routine and for a coach's copy of it. */
 const isR=(e,k)=>e.i==='r_'+k||get(e.i)?.rt===k;
 function short(d){const T=(d?.items||[]).filter(e=>e.k);if(!d)return'';if(d.unk&&!T.length)return'Prehab';if(!T.length)return d.items.length?(d.items.some(e=>isR(e,'strength'))?'Strength':d.items.some(e=>isR(e,'recovery'))?'Reset':'No throwing'):d.load===0?'Off':num(d.load)?LOADS[d.load]:'Note';
- const rank=e=>10*['pen','live','game'].indexOf(e.k)+loadGuess({thr:[{k:e.k,n:e.n,e:e.e}]}),b=[...T].sort((a,c)=>rank(c)-rank(a)||(c.n||0)-(a.n||0))[0];return({catch:'Catch',plyo:'Drills',pen:'Pen',live:'Live',game:'Game',hot:'Ready'})[b.k]+(num(b.n)?' '+b.n:'')}
+ const rank=e=>10*['pen','live','game'].indexOf(e.k)+loadGuess({thr:[{k:e.k,n:e.n,e:e.e}]}),b=[...T].sort((a,c)=>rank(c)-rank(a)||(c.n||0)-(a.n||0))[0];return({catch:'Catch',plyo:'Drills',pen:'Pen',live:'Live',game:'Game',hot:'Ready'})[b.k]+(num(b.n)?' '+T.filter(e=>e.k===b.k).reduce((a,e)=>a+(num(e.n)?e.n:0),0):'')}
 const lt=l=>l?`style="background:var(--l${l});color:var(--lt${l})"`:'';
 const planLoad=d=>Prog.loadOfPlan(d);
 const tag=l=>l===null?'':`<span class="tag" ${lt(l)}>${LOADS[l]}</span>`;
@@ -46,7 +46,7 @@ function warns(p,date,d){const out=[],near=n=>{const q=addDays(date,n),pl=dayOf(
  if(d.items.some(e=>e.i==='w_screen')&&(Prog.isOuting(d)||near(-1)))out.push('A weekly screen reads best two days or more after an outing. Right after throwing, a stiffer shoulder is normal.');
  return out}
 /* Optional: MLB and USA Baseball Pitch Smart rest days after a game, from the pitches logged, or planned if nothing is logged. Off unless someone turns it on. */
-function restNote(p,date,d){const R=PSMART[ctx.SET().ps];if(!R||!d?.items.some(e=>e.k==='game'))return'';for(let n=1;n<=4;n++){const q=addDays(date,-n),lg=ctx.dayLog(p,q),T=lg&&loadOf(lg)!==null?lg.thr:Prog.thrOf(dayOf(p,q)),c=(T||[]).filter(t=>t.k==='game').reduce((a,t)=>a+(t.n||0),0),need=R[1].filter(x=>c>x).length;
+function restNote(p,date,d){const R=PSMART[ctx.SET().ps];if(!R||!d?.items.some(e=>e.k==='game'))return'';const plan=d.items.filter(e=>e.k==='game').reduce((a,e)=>a+(e.n||0),0);if(plan>R[2])return`<p class="mute">Pitch Smart, ages ${R[0]}: ${plan} pitches is over the daily limit of ${R[2]}.</p>`;for(let n=1;n<=4;n++){const q=addDays(date,-n),lg=ctx.dayLog(p,q),T=lg&&loadOf(lg)!==null?lg.thr:Prog.thrOf(dayOf(p,q)),c=(T||[]).filter(t=>t.k==='game').reduce((a,t)=>a+(t.n||0),0),need=R[1].filter(x=>c>x).length;
  if(need>=n)return`<p class="mute">Pitch Smart, ages ${R[0]}: ${c} pitches on ${wd(q,{weekday:'long'})} means ${need} day${need===1?'':'s'} of rest, so ${wd(addDays(q,need+1),{weekday:'long'})} or later.</p>`}return''}
 /* What fits the throwing planned for this day. Same rules as the player's phone, read from the days around it. */
 function recs(){const T=S.mode==='tpl',zero='2026-01-05',date=T?addDays(zero,S.di):S.date,at=d=>T?tpl(S.tpl).days[days(zero,d)]:dayOf(S.p,d),log=d=>T?null:ctx.dayLog(S.p,d),d0=cur(),L=planLoad(d0);if(L===null)return null;

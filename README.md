@@ -41,6 +41,7 @@ After the first visit it opens without internet. Exercise links need internet.
 - It is a training log, not a medical record. It has no place for injury history. Staff notes on a check stay with staff, and notes in a plan go to the player. Injury entries from versions before 1.5.0 stay hidden on the device, with a button to save a copy and one to erase them. Backups leave them out.
 - Deleting the app or clearing browser data erases the records. Make a locked backup weekly.
 - Backups are encrypted with a passphrase (AES-256-GCM, PBKDF2-SHA256, 600,000 rounds). A lost passphrase cannot be recovered.
+- A backup also holds the name plans are sent under, the team settings and the equipment level. On a new device, leave **Keep sending plans as** checked to take over from the old one. Leave it off on a second person's device, or their plans will replace each other.
 - Devices do not sync. Use **Bring in a file** to combine them. The newest edit of each record wins.
 - The records on the device rely on the device's own passcode and encryption. The app does not add a second lock.
 - Offline storage alone does not make a program HIPAA or FERPA compliant. Check with your school.
@@ -81,7 +82,7 @@ The trainer app has two pages for coaches. A coach who only programs can skip th
 - **Pick-one slots:** a slot in a day can hold up to 12 choices. The player picks, the coach picks one, or the app rotates them each time the day is filled in. The player's pick comes back with their file.
 - **Locks:** a coach or trainer can lock one choice for one pitcher, for a day, a few weeks or until they unlock it, with a short note. A screen exercise can lock the slots that already offer it until the weak spot is back to normal. The player sees who locked it, never the screening reason. If two people lock the same slot, the athletic trainer's lock wins (set **You are** on the Send page).
 - **Tap in days:** on the week board, pick a saved day and tap it onto any pitcher's day.
-- **Pitch Smart note:** a small rest-day note by age group, off unless you turn it on in Backup and settings.
+- **Pitch Smart note:** a small rest-day note by age group, off unless you turn it on in Backup and settings. It also says when planned game pitches pass the daily limit for that age.
 - **Cards:** a day is split into warm-up, pre-throw, throwing, post-throw, and strength and conditioning. Each exercise is a card. Tap to add one, tap a card to change it, and drag it by its dots to reorder it or move it to another part of the day. Routine steps work the same way. Arrow keys work too.
 - **Duplicate:** copy any exercise, day, week or full routine and change the copy. It stays in the same folder, right after the original, and also shows under Yours. A copied day lists what is different.
 - **Routines:** the steps inside a full routine can be edited, in the original or a copy. The player gets the changed version with the next plan that uses it.
@@ -96,7 +97,8 @@ The trainer app has two pages for coaches. A coach who only programs can skip th
 - **Weekly screen:** a card in the Warm-up folder. Put it on a low day in a week template and it comes back every week. The planner says so if it lands on an outing day or the day after.
 - A plan never overrides the player's arm check. On a Stop there is no plan. If a player throws more than planned, the app shows the routine for the real load instead.
 - A coach's plan and a trainer's plan sit side by side on the phone. If either one leaves an exercise out, it is left out of both.
-- Check-offs come back in the player's file, including the throwing-only one.
+- Check-offs come back in the player's file, including the throwing-only one. Checking off a throwing line also logs it, and checking off a Strength Block counts as doing one.
+- **Next outing:** the player's app uses the date the player set or the next game or live day in the plan, whichever is sooner.
 - **Make a library file** gives your items and templates to another coach. It has no pitchers in it. Do not upload it here if you want to keep your material private.
 
 ## Changing the apps
@@ -116,6 +118,6 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js` and `node tests/cards.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js`, `node tests/cards.js` and `node tests/details.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).
