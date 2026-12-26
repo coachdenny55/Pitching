@@ -54,7 +54,7 @@ Each player logs an arm check, what they threw and their own measurements. The a
 
 1. On the trainer's device, open **Workload**, name the team and make the team code. Send the message it writes to the pitchers.
 2. Each player installs the player app, then pastes that message into **Send**, once.
-3. At the end of the day, players tap **Training complete**, see their day, and send it when it is due. You pick how often when you make the team code: once a week (the default) or every training day. An arm check at Ease off or Stop asks for a send that day, but only to a team that gets everything. Players can also send any time from **Send**.
+3. At the end of the day, players tap **Training complete**, see their day, and send it when it is due. You pick how often when you make the team code: once a week (the default) or every training day. An arm check at Ease off or Stop asks for a send that day, but only to a team the player shares health info with. Players can also send any time from **Send**.
 4. On the trainer's device, open **Workload** and bring in the files, as many at once as you like. Bringing one in twice is safe, and a missed week catches up.
 
 **With a team email.** Put a shared address on the Workload page before you make the team code. Players then tap once, an email opens already filled in, and they tap Send. The log is locked text in the body: the last four weeks, plus anything new. If it would pass 2,000 characters it goes as a file instead. Keep the address out of this repository.
@@ -63,9 +63,13 @@ Each player logs an arm check, what they threw and their own measurements. The a
 
 
 - The team code is a public key. It can lock a file but not open one (ECDH P-256, HKDF-SHA256, AES-256-GCM). The matching key stays on the trainer's device and in its locked backups. **Make a backup after making the code.**
-- A coach can make their own code on their own device and choose **throwing only**. Files made for it leave out soreness, measurements, notes and routines. Players can also choose that themselves.
+- **Health sharing starts off.** A log carries throwing and plan check-offs only. Soreness, arm and body checks, measurements, routines done and notes stay on the player's phone until the player turns on **Sharing** for that team on the Send page. It then covers that day on, never earlier days, and can be turned off any time. What was already sent stays with the team. Players who sent everything before 1.5.0 start at off too, and the app tells them once.
+- Turning it on takes two checks: 18 or older, and consent to share with that team. The app takes the player's word for their age. Under 18 stays off, because a parent's consent needs a signature that shows who signed, and the app can't check that.
+- With sharing off, the stop and see-the-trainer messages still show on the player's phone, and the app says to tell the trainer in person. The staff app marks those days **Not shared**.
+- A coach can make their own code on their own device and choose **throwing only**. Players can't turn on sharing for that code.
+- The self-report notice shows during setup, once to players who already had the app, and under Privacy on the Send page. It describes what the app does. It is not legal advice, and it does not replace a school's own rules or a parent's consent. Have a lawyer read it before charging anyone.
 - `remind/` holds ready-made calendar files for a daily or weekly 8 PM alert. They have no link in them, because on an iPhone a link opens Safari, which does not share its records with the Home Screen app.
-- Players can make a PDF too. A PDF is not locked.
+- Players can make a PDF too. A PDF is not locked. It starts at throwing only, and **Everything** has to be picked each time.
 - The file says which player it came from, but nothing proves it. Check the name before bringing it in.
 - Players' own measurements are shown next to the trainer's and never compared with trainer baselines.
 - Players who are under 18, hurt, coming back from surgery or have had a blood clot see no routines until they confirm that an athletic trainer or doctor has cleared them.
@@ -118,6 +122,6 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js`, `node tests/cards.js` and `node tests/details.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js`, `node tests/cards.js`, `node tests/details.js` and `node tests/share.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

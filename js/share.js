@@ -115,7 +115,7 @@ const WDAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 const readFreq=t=>t.replace(/\s+/g,'').match(/SEND:(D|W[0-6])ARM1:/)?.[1]||null;
 /* The team's email address, if the staff put one in the message. */
 const mailOk=x=>typeof x==='string'&&x.length<=80&&/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(x),readMail=t=>{const m=t.replace(/\s+/g,'').match(/MAIL:([^;:]{3,80});SEND:/)?.[1];return mailOk(m)?m:''};
-/* Is a file due to this team? Throwing-only teams are never told about an arm check. */
+/* Is a file due to this team? Teams that don't get health info are never told about an arm check. */
 function sendDue(t,today,changed,worry){const f=FREQ.includes(t.freq)?t.freq:'W0',sent=t.sent||0,local=x=>{const d=new Date(x);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  if(worry&&t.scope!=='C'&&worry>sent)return'worry';if(f==='D')return changed>sent?'due':'';if(!sent)return'due';const wd=new Date(today+'T12:00').getDay(),last=addDays(today,-((wd-+f[1]+7)%7));return local(sent)<last?'due':''}
 /* Hands a file to the phone's share sheet, or downloads it. Resolves false if the person backed out. */
