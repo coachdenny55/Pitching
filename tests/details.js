@@ -15,7 +15,7 @@ const A=await open('player/');await A.fill('#s-code','P01');await A.click('[data
 await A.evaluate(async([d0,d2])=>{const one=(i,s,x)=>({...Prog.from(ITEMS[i],s),...x}),days={[d0]:{items:[one('t_easy','thr',{u:'u1',n:30}),one('t_start','thr',{u:'u2',n:25,k:'pen',e:3}),one('r_strength','str',{u:'u3'})]},[d2]:{items:[one('t_start','thr',{u:'u4'})]}};await Store.put([['meta',{id:'plan',all:{c1:{name:'Coach Ray',at:1,days,items:{},map:{},locks:{}}}}]])},[day(0),day(2)]);
 await A.reload();await A.waitForSelector('.pt');for(const k of['sh','el']){await A.click(`[data-sore="${k}:0"]`);await T(A)}
 const mine=()=>A.evaluate(async d=>(await Store.all('days'))[d],day(0)),box=async u=>{await A.click(`[data-pt="c1|${u}"]`);await T(A)};
-await box('u1');let d=await mine();assert.equal(d.thr.length,1);assert.equal(d.thr[0].n,30);assert(await has(A,'30 throws in all'));
+await box('u1');let d=await mine();assert.equal(d.thr.length,1);assert.equal(d.thr[0].n,30);assert(await has(A,'30 catch play'));
 await box('u1');d=await mine();assert.equal(d.thr.length,0);assert.deepEqual(d.pt.c1.ok,[]);ok('checking off a throwing line logs it, unchecking takes it back out');
 await A.click('[data-set="k:pen"]');await A.click('[data-set="e:3"]');await A.fill('#n','22');await A.click('[data-a=add]');await T(A);await box('u2');d=await mine();assert.deepEqual(d.thr.map(t=>t.n),[22]);ok('a bullpen already added by hand is not counted twice');
 await box('u3');assert.equal((await mine()).done.strength,1);await box('u3');assert(!(await mine()).done?.strength);ok('checking off a Strength Block in the plan counts as doing one');

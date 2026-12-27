@@ -73,6 +73,7 @@ Each player logs an arm check, what they threw and their own measurements. The a
 - The file says which player it came from, but nothing proves it. Check the name before bringing it in.
 - Players' own measurements are shown next to the trainer's and never compared with trainer baselines.
 - Players who are under 18, hurt, coming back from surgery or have had a blood clot see no routines until they confirm that an athletic trainer or doctor has cleared them.
+- **Catch play and mound throws are never added together.** Every entry counts in one place: catch play, drills, or off a mound (bullpen, live hitters, game). Plans, the daily log, totals, the chart, the PDF and the workload spreadsheet all keep them apart. Pitching on flat ground is catch play. For a pitcher who warmed up and never got in, the player says whether it was off a mound or on flat ground. Entries from before the app asked show as **Not marked** and stay out of both totals until the player opens that day and marks them.
 - Load cut-offs and most doses are clinical judgment. Have your athletic trainer review them before a team uses this.
 
 ## Programming
@@ -122,6 +123,6 @@ Plain HTML, CSS and JavaScript, with no build step.
 - `player/js/app.js`, `pdf.js`, `store.js`: player screens, PDF report and on-phone storage
 - `sw.js` and `player/sw.js`: offline copies. **Raise `VERSION` in both on every release** or devices keep the old files.
 
-Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js`, `node tests/cards.js`, `node tests/details.js` and `node tests/share.js`.
+Tests: `npm i playwright`, then `node tests/run.js`, `node tests/player.js`, `node tests/program.js`, `node tests/send.js`, `node tests/cards.js`, `node tests/details.js`, `node tests/share.js` and `node tests/split.js`.
 
 It shows change. It does not predict injury or replace an athletic trainer's judgment. Font: IBM Plex Sans, under the SIL Open Font License (`fonts/OFL-LICENSE.txt`).

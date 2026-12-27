@@ -9,7 +9,17 @@ function loadGuess(d){const T=d.thr||[];if(!T.length)return d.rest?0:null;const 
  return Math.max(g.length?(g.reduce((a,t)=>a+(t.n||0),0)>30?4:3):0,...T.map(t=>t.k==='hot'?3:t.k==='pen'?(t.e===3?3:2):KINDS[t.k]?.[2]?0:t.e||1))}
 const loadOf=d=>typeof d.load==='number'?d.load:loadGuess(d);
 const sum=(d,f)=>(d.thr||[]).filter(f).reduce((a,t)=>a+(t.n||0),0);
-const throwsOf=d=>sum(d,()=>true),pitchesOf=d=>sum(d,t=>KINDS[t.k]?.[2]);
+/* Catch play and throws off a mound are never added together. Every entry belongs to one place: catch play, drills, or a mound.
+   Warm-up throws that never led to a game can be either, so the player marks them: m is 1 off a mound, 0 on flat ground.
+   Ones logged before that was asked have no mark. They count as unsure, and nothing guesses for them. */
+const PLACES={catch:'Catch play',drill:'Drills',mound:'Mound',unsure:'Not marked'},KGROUPS={'Catch play and drills':['catch','plyo'],'Off a mound':['pen','live','game','hot']};
+const placeOf=t=>t.k==='catch'?'catch':t.k==='plyo'?'drill':KINDS[t.k]?.[2]||t.m===1?'mound':t.m===0?'catch':'unsure';
+const splitOf=d=>{const o={catch:0,drill:0,mound:0,unsure:0};for(const t of d?.thr||[])o[placeOf(t)]+=t.n||0;return o};
+/* Counts in words. x can be a day's split or a total. */
+const splitTxt=x=>[x.catch&&x.catch+' catch play',x.drill&&x.drill+' in drills',x.mound&&x.mound+' off a mound',x.unsure&&x.unsure+' not marked'].filter(Boolean).join(', ');
+const placeTag=t=>{const p=placeOf(t);return`<span class="tag pl ${p}">${PLACES[p]}</span>`};
+/* The catch play cell of a table. Drills sit under it as their own number. */
+const catchCell=x=>[x.catch||'',x.drill?`<small>${x.drill} in drills</small>`:'',x.unsure?`<small>${x.unsure} not marked</small>`:''].filter(Boolean).join('<br>');
 /* The highest shoulder or elbow score, on the 0 to 5 scale: 2 noticeable, 3 see the trainer, 4 no throwing until cleared, 5 stop.
    Days logged before the change have no v5 mark. They were 0 to 10, where 3 and 4 asked for a longer warm-up and 5 was already a stop. */
 const armTop=d=>{const c=d.chk||{},s=Math.max(c.sh||0,c.el||0);return c.v5?s:s>=5?5:s>=3?2:0},armTxt=d=>{const c=d.chk||{};return c.sh===undefined&&c.el===undefined?'':`${c.sh??'-'} / ${c.el??'-'}${c.v5?'':' of 10'}`};
@@ -32,21 +42,24 @@ const bodyRepeat=(list,end)=>{const n={},L=list.filter(d=>!d.del&&d.body&&d.date
 const signs=d=>[...Object.keys(SIGNS).filter(k=>d.chk?.[k]).map(k=>SIGNS[k]),...(d.hurt?['Hurt while throwing']:[])];
 const addDays=(date,n)=>{const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 /* Totals over the n days that end on a date. */
-function totals(list,end,n){const from=addDays(end,1-n),o={throws:0,pitches:0,days:0,logged:0,hard:0};for(const d of list){if(d.del||d.date>end||n!==Infinity&&d.date<from)continue;const l=loadOf(d);if(l===null)continue;o.logged++;o.throws+=throwsOf(d);o.pitches+=pitchesOf(d);if(l>0)o.days++;if(l>=3)o.hard++}return o}
-/* Daily throws as bars, colored by load. */
-function loadChart(list,end,n=28,W=640){const by=Object.fromEntries(list.filter(d=>!d.del).map(d=>[d.date,d])),H=190,L=34,T=14,B=26,A=[];for(let i=n-1;i>=0;i--){const date=addDays(end,-i);A.push([date,by[date]])}
- const top=Math.max(20,...A.map(([,d])=>d?throwsOf(d):0)),step=top>150?50:top>60?25:10,max=Math.ceil(top/step)*step,Y=v=>T+(1-v/max)*(H-T-B),w=(W-L)/n,f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});let h='';
- for(let v=0;v<=max;v+=step*Math.max(1,Math.round(max/step/4)))h+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
- A.forEach(([date,d],i)=>{const l=d?loadOf(d):null,v=d?throwsOf(d):0,x=L+i*w,bw=Math.min(20,w-2),t=`${f(date)}: ${l===null?'nothing logged':LOADS[l]+(v?', '+v+' throws and pitches':'')}`,y=v?Math.min(Y(v),Y(0)-3):Y(0)-(l?6:0),r=Math.min(4,bw/2,Y(0)-y);
-  h+=`<g><title>${t}</title><rect x="${x}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent"/>${l?`<path d="M${x+(w-bw)/2} ${Y(0)}V${y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${Y(0)}z" fill="var(--l${l})"${v?'':' fill-opacity=".5"'}/>`:''}</g>`;
-  if(i===0||i===n-1||i===Math.floor(n/2))h+=`<text x="${x+w/2}" y="${H-7}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${f(date)}</text>`});
- return`<svg class="loads" viewBox="0 0 ${W} ${H}" role="img" aria-label="Throws and pitches per day, last ${n} days">${h}</svg><p class="key">${[1,2,3,4].map(l=>`<span><i style="background:var(--l${l})"></i>${LOADS[l]}</span>`).join('')}</p>`}
+function totals(list,end,n){const from=addDays(end,1-n),o={catch:0,drill:0,mound:0,unsure:0,days:0,logged:0,hard:0};for(const d of list){if(d.del||d.date>end||n!==Infinity&&d.date<from)continue;const l=loadOf(d);if(l===null)continue;o.logged++;const x=splitOf(d);for(const k in x)o[k]+=x[k];if(l>0)o.days++;if(l>=3)o.hard++}return o}
+/* Two rows of daily bars on one scale, colored by load: throws off a mound, then catch play with drills in a fainter shade on top. */
+function loadChart(list,end,n=28,W=640){const by=Object.fromEntries(list.filter(d=>!d.del).map(d=>[d.date,d])),L=34,T=26,P=96,GAP=20,B=26,H=T+P+GAP+T+P+B,A=[];for(let i=n-1;i>=0;i--){const date=addDays(end,-i),d=by[date];A.push([date,d,splitOf(d)])}
+ const top=Math.max(20,...A.map(([,,x])=>Math.max(x.mound,x.catch+x.drill))),step=top>150?50:top>60?25:10,max=Math.ceil(top/step)*step,w=(W-L)/n,bw=Math.min(20,w-2),f=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});let h='';
+ [['Off a mound',T,x=>[x.mound]],['Catch play and drills',T+P+GAP+T,x=>[x.catch,x.drill]]].forEach(([name,y0,parts],row)=>{const Y=v=>y0+(1-v/max)*P;
+  h+=`<text class="ct" x="0" y="${y0-12}">${name}</text>`;for(let v=0;v<=max;v+=step*Math.max(1,Math.round(max/step/2)))h+=`<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  A.forEach(([date,d,x],i)=>{const l=d?loadOf(d):null,X=L+i*w+(w-bw)/2,t=`${f(date)}: ${l===null?'nothing logged':[LOADS[l],splitTxt(x)].filter(Boolean).join(', ')}`;let at=0,b='';
+   if(l)parts(x).forEach((v,j)=>{if(!v)return;const y=Math.min(Y(at+v),Y(at)-3),r=Math.min(4,bw/2,Y(at)-y);b+=`<path d="M${X} ${Y(at)}V${y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${Y(at)}z" fill="var(--l${l})"${j?' fill-opacity=".45"':''}/>`;at+=v});
+   h+=`<g><title>${t}</title><rect x="${L+i*w}" y="${y0}" width="${w}" height="${P}" fill="transparent"/>${b}</g>`;
+   if(row&&(i===0||i===n-1||i===Math.floor(n/2)))h+=`<text x="${L+i*w+w/2}" y="${H-7}" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${f(date)}</text>`})});
+ const none=A.filter(([,d,x])=>d&&loadOf(d)&&!x.mound&&!x.catch&&!x.drill).length,drills=A.some(([,,x])=>x.drill);
+ return`<svg class="loads" viewBox="0 0 ${W} ${H}" role="img" aria-label="Throws per day, last ${n} days, with mound throws and catch play in separate rows">${h}</svg><p class="key">${[1,2,3,4].map(l=>`<span><i style="background:var(--l${l})"></i>${LOADS[l]}</span>`).join('')}${drills?'<span><i style="background:var(--l2);opacity:.45"></i>Fainter: drills</span>':''}</p>${none?`<p class="mute">${none} day${none===1?' has':'s have'} throwing with no count, or not marked catch play or mound, so ${none===1?'it has':'they have'} no bar.</p>`:''}`}
 
 /* ---------- file checks ---------- */
 const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x),str=(x,n)=>typeof x==='string'?x.slice(0,n):'',day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),t=x=>num(x)&&x>0?Math.min(x,Date.now()):1,int=(x,m)=>num(x)&&x>=0&&x<=m?Math.round(x):null;
  const DONE=['short','full','quick','light','circuit','noeq','medium','recovery','finish','strength'];
  const oneDay=d=>{if(!d||!day(d.date))return null;const o={date:d.date,mod:t(d.mod),thr:[],...(id(d.dv)?{dv:d.dv}:{})};if(d.dev&&typeof d.dev==='object'){const v={};for(const k of Object.keys(d.dev).slice(0,6))if(id(k)){const x=oneDay({...d.dev[k],date:d.date,dev:null});if(x)v[k]=x}if(Object.keys(v).length>1)o.dev=v}if(d.del)return{...o,del:true};
-  for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{})})}
+  for(const x of Array.isArray(d.thr)?d.thr.slice(0,20):[]){if(!x||!Object.hasOwn(KINDS,x.k))continue;const n=int(x.n,999);o.thr.push({k:x.k,...(n===null?{}:{n}),...([1,2,3].includes(x.e)?{e:x.e}:{}),...(x.k==='hot'&&(x.m===0||x.m===1)?{m:x.m}:{})})}
   if(d.rest===true)o.rest=true;if([0,1,2,3,4].includes(d.load))o.load=d.load;const pt={};for(const k of Object.keys(d.pt||{}).slice(0,6)){const x=d.pt[k];if(id(k)&&x&&Array.isArray(x.ok)){pt[k]={n:int(x.n,60)||0,ok:x.ok.filter(id).slice(0,60)};const p={};for(const u of Object.keys(x.p||{}).slice(0,60))if(id(u)&&id(x.p[u]))p[u]=x.p[u];if(Object.keys(p).length)pt[k].p=p}}if(Object.keys(pt).length)o.pt=pt;if(d.lite===true)return{...o,lite:true};
   if(d.chk&&typeof d.chk==='object'){const c={};for(const k of['sh','el']){const n=int(d.chk[k],d.chk.v5===true?5:10);if(n!==null)c[k]=n}if(d.chk.v5===true&&(c.sh!==undefined||c.el!==undefined))c.v5=true;for(const k in SIGNS)if(d.chk[k]===true)c[k]=true;if(Object.keys(c).length)o.chk=c}
   if(d.body&&typeof d.body==='object'){o.body={};for(const k in SPOTS){const x=Object.hasOwn(d.body,k)&&d.body[k];if(Array.isArray(x)&&[1,2,3,4,5].includes(x[1]))o.body[k]=[Object.hasOwn(LRB,x[0])?x[0]:'',x[1],...(x[1]===2&&[0,1,2,3,4,5].includes(x[2])?[x[2],...(x[2]===2&&(x[3]==='t'||x[3]==='s')?[x[3],int(x[4],SPOTS[k][x[3]==='t'?1:2].length-1)||0]:[])]:[])]}}
@@ -60,7 +73,7 @@ const Player=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['
     Throws from both count, the same entry only once. For anything else the newest answer wins. */
  const join=(a,b)=>{if(!a||!a.dv||!b.dv||a.dv===b.dv&&!a.dev&&!b.dev)return merge(a,b);const bare=({dev,p,kind,id,...x})=>x,parts=x=>x.dev||{[x.dv]:bare(x)},A=parts(a),B=parts(b),v={...A};for(const k in B)v[k]=bare(merge(v[k],B[k]));
   const sig=o=>Object.keys(o).sort().map(k=>[k,o[k].mod,!!o[k].lite,!!o[k].del]).join('|');if(sig(v)===sig(A))return a;const all=Object.values(v).sort((x,y)=>x.mod-y.mod),on=all.filter(x=>!x.del),top=all.at(-1);if(!on.length)return{...top,dev:v};
-  const r=Object.assign({},...on),seen=new Set;r.thr=on.flatMap(x=>{const n={};return x.thr.filter(y=>{const s=JSON.stringify([y.k,y.n,y.e]),i=n[s]=(n[s]||0)+1;return!seen.has(s+i)&&seen.add(s+i)})});
+  const r=Object.assign({},...on),seen=new Map;for(const x of on){const n={};for(const y of x.thr){const s=JSON.stringify([y.k,y.n,y.e]),i=n[s]=(n[s]||0)+1,h=seen.get(s+i);seen.set(s+i,h&&y.m===undefined?h:y)}}r.thr=[...seen.values()];
   if(r.thr.length)delete r.rest;if(on.filter(x=>x.thr.length).length>1)delete r.load;if(!on.every(x=>x.lite))delete r.lite;return{...r,mod:top.mod,dv:on.at(-1).dv,dev:v}};
  const file=f=>{const p=who(f?.player);if(!p)return null;return{at:t(f.at),scope:f.scope==='C'?'C':'T',player:p,days:(Array.isArray(f.days)?f.days:[]).map(oneDay).filter(Boolean),meas:(Array.isArray(f.meas)?f.meas:[]).map(oneMeas).filter(Boolean)}};
  /* A row in the trainer's store: a day or a measurement that belongs to pitcher p. */

@@ -9,13 +9,15 @@ const Store=(()=>{
  try{ch=new BroadcastChannel(NAME);ch.onmessage=()=>cb?.()}catch{}
  return{put,all,wipe,onOther:f=>cb=f}})();
 
+/* Back-leg styles from before the choices changed. Kept as they were saved until someone picks a new one. */
+const LEGWAS={hip:'Hip-led',bal:'Balanced',knee:'Knee-led'};
 /* Checks everything that comes out of a file before it touches real records. */
 const Clean=(()=>{const id=x=>typeof x==='string'&&/^[\w-]{1,60}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x),str=(x,n)=>typeof x==='string'?x.slice(0,n):'',day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&!isNaN(Date.parse(x)),t=x=>num(x)&&x>0?Math.min(x,Date.now()):1,one=(x,o)=>o.includes(x)?x:'';
  const keys={};for(const m of M)if(!m.calc)for(const s of m.s)keys[s?m.k+'_'+s:m.k]=m;
  const check=c=>{if(!c||!id(c.id)||!id(c.p)||!day(c.date)||!TYPES[c.type])return null;const v={};for(const k in c.v||{}){const m=keys[k],x=c.v[k];if(!m)continue;if(m.pf?x==='p'||x==='f':num(x)&&x>=0&&x<=m.max)v[k]=x}
   return{id:c.id,p:c.p,type:c.type,date:c.date,phase:one(c.phase,PHASES),by:str(c.by,12),note:str(c.note,2000),base:c.base===true,v,ts:t(c.ts),mod:t(c.mod||c.ts),...(c.del?{del:true}:{})}};
  const pitcher=p=>{if(!p||!id(p.id)||!str(p.code,20).trim())return null;
-  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['hip','bal','knee']),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],mod:t(p.mod),...(Team.isPin(p.pk?.k)?{pk:{k:p.pk.k,at:t(p.pk.at)}}:{}),...(p.del?{del:true}:{})}};
+  return{id:p.id,code:str(p.code,20).trim(),name:str(p.name,60),hand:p.hand==='L'?'L':'R',role:one(p.role,['Starter','Reliever','Two-way']),bias:one(p.bias,['pro','neu','sup']),leg:one(p.leg,['neu','ir','er',...Object.keys(LEGWAS)]),loose:!!p.loose,off:!!p.off,keep:Array.isArray(p.keep)?p.keep.filter(a=>AREAS[a]):[],alias:Array.isArray(p.alias)?p.alias.filter(id):[],mod:t(p.mod),...(Team.isPin(p.pk?.k)?{pk:{k:p.pk.k,at:t(p.pk.at)}}:{}),...(p.del?{del:true}:{})}};
  /* The sender and settings from a backup, so a replaced device keeps sending the same plan. */
  const device=f=>{const o={},s=f.src,m=f.team;if(s&&id(s.id))o.src={id:s.id,name:str(s.name,30),...(s.role==='t'?{role:'t'}:{}),...(s.first?{first:true}:{})};if(m&&str(m.name,30).trim())o.team={name:str(m.name,30),scope:m.scope==='C'?'C':'T',freq:FREQ.includes(m.freq)?m.freq:'W0',mail:mailOk(m.mail)?m.mail:''};
   if(KIT[f.kit])o.kit=+f.kit;if(['hs','col'].includes(f.level))o.level=f.level;if(Object.hasOwn(PSMART,f.ps))o.ps=String(f.ps);return o};
