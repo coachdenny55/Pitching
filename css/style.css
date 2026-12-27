@@ -101,3 +101,6 @@ button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}
 .bl{display:flex;gap:8px;align-items:center;margin:8px 0}.bl input{flex:1}.bl input[type=color]{flex:none;width:44px;padding:4px}.bl input[inputmode]{flex:0 0 68px}.br{display:block;font-size:15px}.br .dot{margin-right:8px}.bls .br{display:inline-block;margin:4px 16px 4px 0}.drs{margin:6px 0}.drs>div{margin:6px 0}.pt.done .drs{display:none}.pt .drs b{font-size:15px}
 .drs .br{display:flex;align-items:baseline}
 @media(max-width:560px){.bar3>span{padding-left:24px}}
+/* notes on exercises */
+.cue{border:0;border-left:3px solid var(--go);border-radius:0;background:none;padding:2px 0 2px 10px;margin:6px 0;font-size:15px;font-weight:500;color:inherit;text-align:left;display:block;white-space:pre-line}button.cue{min-height:40px}.cue small{display:block;font-size:13px}.pt.done .cue{display:none}
+.nts{padding:0 0 2px}.xcard .nts{padding:0 12px 4px 46px}.nts .link{min-height:36px;font-size:14px;text-decoration:none}.ntb select{margin-top:8px}.ntb .row{margin:6px 0}
