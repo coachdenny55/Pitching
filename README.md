@@ -69,7 +69,7 @@ Each player logs an arm check, what they threw and their own measurements. The a
 - A coach can make their own code on their own device and choose **throwing only**. Players can't turn on sharing for that code.
 - The self-report notice shows during setup, once to players who already had the app, and under Privacy on the Send page. It describes what the app does. It is not legal advice, and it does not replace a school's own rules or a parent's consent. Have a lawyer read it before charging anyone.
 - `remind/` holds ready-made calendar files for a daily or weekly 8 PM alert. They have no link in them, because on an iPhone a link opens Safari, which does not share its records with the Home Screen app.
-- Players can make a PDF too. A PDF is not locked. It starts at throwing only, and **Everything** has to be picked each time.
+- Players can make a PDF too. A PDF is not locked. It starts at throwing only, and **Everything** has to be picked each time, with a check that the player is 18 or older. The app takes the player's word for it.
 - The file says which player it came from, but nothing proves it. Check the name before bringing it in.
 - Players' own measurements are shown next to the trainer's and never compared with trainer baselines.
 - Players who are under 18, hurt, coming back from surgery or have had a blood clot see no routines until they confirm that an athletic trainer or doctor has cleared them.
