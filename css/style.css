@@ -95,3 +95,9 @@ button:disabled{opacity:.4;cursor:default}[hidden]{display:none!important}
 /* Catch play and mound throws never look alike. */
 .tag.pl{font-size:12px;margin-right:6px;padding:1px 7px;vertical-align:1px;border:1.5px solid var(--field);background:none}.tag.pl.mound{background:var(--pri-solid);border-color:var(--pri-solid);color:#fff}.tag.pl.unsure{border-style:dashed}
 .loads .ct{font-weight:600;font-size:14px;fill:var(--ink)}.wk td.mnd{background:var(--soft);padding-left:8px}
+/* balls, sets and reps in a drill */
+.dot{display:inline-block;flex:none;width:16px;height:16px;border-radius:50%;border:1px solid var(--field);vertical-align:-2px}.drb{margin:6px 0 12px}.drl{border-left:3px solid var(--line);padding:2px 0 4px 10px;margin:10px 0}.dn{flex-wrap:nowrap;gap:0}.dn input{font-weight:600}.drb>select,.f+select{margin-top:4px}
+.bar3{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:8px 0}.bar3 .bs{flex:1 1 170px;width:auto}.bar3>span{display:flex;gap:8px;flex:1 1 230px}.bar3 span select{flex:1;width:auto;padding-right:2px}
+.bl{display:flex;gap:8px;align-items:center;margin:8px 0}.bl input{flex:1}.bl input[type=color]{flex:none;width:44px;padding:4px}.bl input[inputmode]{flex:0 0 68px}.br{display:block;font-size:15px}.br .dot{margin-right:8px}.bls .br{display:inline-block;margin:4px 16px 4px 0}.drs{margin:6px 0}.drs>div{margin:6px 0}.pt.done .drs{display:none}.pt .drs b{font-size:15px}
+.drs .br{display:flex;align-items:baseline}
+@media(max-width:560px){.bar3>span{padding-left:24px}}

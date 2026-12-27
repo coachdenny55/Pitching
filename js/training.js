@@ -4,6 +4,7 @@
 const TRAIN=(()=>{const SL='https://www.strengthlog.com/',AC='https://www.acefitness.org/resources/everyone/exercise-library/',see=(l,u)=>({links:[[l,u]]}),
 BOOK='https://assets.contentstack.io/v3/assets/blt9e58afd92a18a0fc/blt065ec563aab28627/69f27c8cbaa5f060831f6fec/Shoulder_Playbook_Manual_FINAL-ua.pdf',
 WB=' Under 18, or any elbow history? Get your athletic trainer\'s approval for weighted balls first.',HARD=' Not in the 2 days before you pitch to hitters or in a game, and never two days in a row.';
+/* extra.dr: the drills on a card, [name, [[ball id, sets, reps], ...]]. '' is any ball. Ball ids are in BALLS, in program.js. n is the total. */
 /* extra.menu: a pick-one group. Each choice is an item id, or [id, dose] when the dose differs here. */
 return[
 ['m_live','rout','After pitching, pick one','Bands, or the Movement Circuit if you don\'t like band work after a hard outing.','',{menu:['r_light','r_circuit']}],
@@ -31,9 +32,9 @@ return[
 ['t_pull','thr','Pulldowns','Max-effort throws on a line as you come back in from your longest distance.'+HARD,'6 to 10 throws',{k:'catch',n:8,e:3}],
 ['t_pull10','thr','Pulldowns, every 10 feet','From max distance, make 2 max-intent pulldowns every 10 feet coming in. Count them and log the real number.'+HARD,'2 every 10 feet',{k:'catch',e:3}],
 ['t_football','thr','Light catch or football','Very light. A football is fine. Loosen up and work on shape and feel, not distance.','Up to about 60 ft',{k:'catch',n:25,e:1}],
-['t_plyofull','drill','Plyo block, full','Smooth, 50 to 70% effort. This is for warm-up and patterning, not velocity. The numbers are totals, not per ball.'+WB,'31 throws in all',{k:'plyo',n:31,e:1,steps:[['Drill','Throws'],['Reverse throws','10'],['Pivot picks','9: 3 each with green, blue and red'],['Roll-ins','4: 2 each with blue and red'],['Rockers','4: 1 each with blue, red, yellow and gray'],['Step backs or walking windups, pick one','4']]}],
-['t_plyoshort','drill','Plyo block, short','Smooth, 50 to 70% effort. This is for warm-up and patterning, not velocity. The numbers are totals, not per ball.'+WB,'18 throws in all',{k:'plyo',n:18,e:1,steps:[['Drill','Throws'],['Reverse throws','8'],['Pivot picks','6: 2 each with green, blue and red'],['Rockers, step backs or walking windups, pick one','4']]}],
-['t_rollin','drill','Roll-ins','Smooth, 50 to 70% effort. Follow your coach\'s setup.'+WB,'2 each with blue and red',{k:'plyo',n:4,e:1}],
+['t_plyofull','drill','Plyo block, full','Smooth, 50 to 70% effort. This is for warm-up and patterning, not velocity.'+WB,'',{k:'plyo',n:31,e:1,dr:[['Reverse throws',[['',1,10]]],['Pivot picks',[['bl_green',1,3],['bl_blue',1,3],['bl_red',1,3]]],['Roll-ins',[['bl_blue',1,2],['bl_red',1,2]]],['Rockers',[['bl_blue',1,1],['bl_red',1,1],['bl_yellow',1,1],['bl_gray',1,1]]],['Step backs or walking windups, pick one',[['',1,4]]]]}],
+['t_plyoshort','drill','Plyo block, short','Smooth, 50 to 70% effort. This is for warm-up and patterning, not velocity.'+WB,'',{k:'plyo',n:18,e:1,dr:[['Reverse throws',[['',1,8]]],['Pivot picks',[['bl_green',1,2],['bl_blue',1,2],['bl_red',1,2]]],['Rockers, step backs or walking windups, pick one',[['',1,4]]]]}],
+['t_rollin','drill','Roll-ins','Smooth, 50 to 70% effort. Follow your coach\'s setup.'+WB,'',{k:'plyo',n:4,e:1,dr:[['',[['bl_blue',1,2],['bl_red',1,2]]]]}],
 ['t_velo','drill','PlyoCare velo','Plyo velocity work into a wall. Off-season only, and only when your coach has approved it. Stop when your form slips. Log how many you throw.'+HARD+WB,'As your coach sets it',{k:'plyo',e:3}],
 ['t_blenda','pen','Mound Blend A','After long toss, get on the mound at 80 to 90%. Script B fits this day.','15 pitches at 80 to 90%',{k:'pen',n:15,e:2}],
 ['t_blendb','pen','Mound Blend B, command','After long toss, get on the mound at 60 to 70% and work on command of each pitch. Script A fits this day.','15 pitches at 60 to 70%',{k:'pen',n:15,e:2}],
